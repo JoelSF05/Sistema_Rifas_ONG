@@ -50,3 +50,16 @@ php artisan serve
 
 Abre `http://127.0.0.1:8000`. Los correos locales usan el driver `log`; para enviar correo real, configura `MAIL_MAILER=smtp` y las credenciales SMTP del hosting en el `.env` del servidor.
 
+## Flujo y despliegue
+
+- El formulario calcula el importe en servidor y cliente y crea una compra pendiente con la captura en `storage/app/public/comprobantes`. El panel sirve capturas mediante enlaces temporales firmados, por lo que no necesita un enlace simbólico en `public/storage`.
+- La pantalla de gracias confirma que la solicitud quedó pendiente; no se envía ningún correo en ese momento. Al aprobar desde `/admin`, se asignan números correlativos únicos (`0001`, `0002`, ...) dentro de una transacción y se envían al correo registrado. Las compras validadas tienen una acción para reenviar esos números. Al rechazar, se notifica el rechazo y no se asignan números. La secuencia permite hasta 9999 rifas.
+- La migración crea una tabla interna `rifa_secuencias` para reservar correlativos de forma segura incluso si dos aprobaciones ocurren a la vez. Si la tabla existente ya contiene números mayores a 9999, hay que migrarlos antes de activar esta secuencia de cuatro cifras.
+- En cPanel, configura el `.env` privado con `DB_HOST=127.0.0.1`, base de datos/usuario de hosting y SMTP. Document root debe apuntar a `public/`.
+- `/admin` está intencionalmente sin autenticación para esta simulación. **No exponerlo en producción sin añadir autenticación y autorización.** Las capturas requieren un enlace firmado temporal, pero el panel abierto sigue permitiendo solicitarlos; protege la ruta antes de usar datos reales.
+
+## Pruebas
+
+```powershell
+php artisan test
+```
