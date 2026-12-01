@@ -20,7 +20,7 @@
             <h2>Tus datos</h2>
             <div class="field">
                 <label for="nombre">Nombre completo</label>
-                <input id="nombre" name="nombre" value="{{ old('nombre') }}" autocomplete="name" required maxlength="150">
+                <input id="nombre" name="nombre" value="{{ old('nombre') }}" autocomplete="name" required maxlength="120" data-letters-only>
                 @error('nombre') <p class="error">{{ $message }}</p> @enderror
             </div>
             <div class="two-col">
@@ -31,14 +31,15 @@
                 </div>
                 <div class="field">
                     <label for="telefono">Teléfono</label>
-                    <input id="telefono" name="telefono" type="tel" value="{{ old('telefono') }}" autocomplete="tel" required maxlength="30">
+                    <input id="telefono" name="telefono" type="text" inputmode="numeric" pattern="[0-9]{1,9}" value="{{ old('telefono') }}" autocomplete="tel" required maxlength="9" data-digits-only>
+                    <p class="help">Ingresa hasta 9 dígitos, solo números.</p>
                     @error('telefono') <p class="error">{{ $message }}</p> @enderror
                 </div>
             </div>
             <div class="two-col">
                 <div class="field">
                     <label for="dni">DNI</label>
-                    <input id="dni" name="dni" inputmode="numeric" pattern="[0-9]{8}" value="{{ old('dni') }}" required maxlength="8" minlength="8">
+                    <input id="dni" name="dni" type="text" inputmode="numeric" pattern="[0-9]{8}" value="{{ old('dni') }}" required maxlength="8" minlength="8" data-digits-only>
                     <p class="help">Ingresa los 8 dígitos de tu DNI.</p>
                     @error('dni') <p class="error">{{ $message }}</p> @enderror
                 </div>
@@ -82,8 +83,57 @@
         </aside>
     </div>
 
+    @php
+        $premios = [
+            ['imagen' => 'images/premios/parlante-xiaomi.jpg', 'categoria' => 'Premio 1', 'nombre' => 'Parlante Bluetooth Xiaomi Speaker Essential 5W'],
+            ['imagen' => 'images/premios/libro-juegos-de-los-dioses.jpg', 'categoria' => 'Premio 2', 'nombre' => 'Libro Los juegos de los dioses, de Abigail Owen'],
+            ['imagen' => 'images/premios/espejo-maquillaje-led.jpg', 'categoria' => 'Premio 3', 'nombre' => 'Espejo de maquillaje con luz LED'],
+        ];
+    @endphp
+
+    <section class="prizes-section" aria-labelledby="prizes-title">
+        <div class="prizes-heading">
+            <div>
+                <span class="eyebrow">Un detalle para celebrar</span>
+                <h2 id="prizes-title">¡Conoce nuestros premios!</h2>
+            </div>
+            <span class="prizes-season">Sorteo navideño</span>
+        </div>
+
+        <div class="prizes-grid">
+            @foreach ($premios as $premio)
+                <article class="prize-card">
+                    <div class="prize-image">
+                        @if (file_exists(public_path($premio['imagen'])))
+                            <img src="{{ asset($premio['imagen']) }}" alt="{{ $premio['nombre'] }}" loading="lazy">
+                        @else
+                            <span class="prize-image-placeholder">Foto del premio</span>
+                        @endif
+                    </div>
+                    <div class="prize-copy">
+                        <span class="prize-category">{{ $premio['categoria'] }}</span>
+                        <h3>{{ $premio['nombre'] }}</h3>
+                    </div>
+                </article>
+            @endforeach
+        </div>
+
+        <p class="more-prizes">Y muchos premios más <span aria-hidden="true">✦</span></p>
+    </section>
+
     <script>
         (function () {
+            document.querySelectorAll('[data-digits-only]').forEach(function (field) {
+                field.addEventListener('input', function () {
+                    field.value = field.value.replace(/[^0-9]/g, '').slice(0, field.maxLength);
+                });
+            });
+
+            const nombre = document.getElementById('nombre');
+            nombre.addEventListener('input', function () {
+                nombre.value = nombre.value.replace(/[^\p{L}\p{M} ]/gu, '');
+            });
+
             const cantidad = document.getElementById('cantidad');
             const total = document.getElementById('monto-total');
             const precio = {{ json_encode((float) $precio) }};

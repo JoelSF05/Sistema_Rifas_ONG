@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Rifas solidarias | Uj Maya')</title>
+    <link rel="icon" type="image/png" href="{{ asset('images/ujmaya-favi.png') }}">
     <link rel="stylesheet" href="{{ asset('css/app.css') }}?v={{ filemtime(public_path('css/app.css')) }}">
 </head>
 <body class="@yield('body-class')">
@@ -57,6 +58,6 @@
     @yield('content')
 </main>
 
-<footer class="footer">Lumina · Equipo juvenil de Uj Maya · Uj Maya ONGD</footer>
+<footer class="footer">Lumina &middot; Equipo juvenil de Uj Maya &middot; Uj Maya ONGD</footer>
 </body>
 </html>

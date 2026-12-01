@@ -3,7 +3,13 @@
 @section('title', 'Administración de rifas | Uj Maya')
 
 @section('header-action')
-    <a class="button button-light" href="{{ route('rifas.create') }}">← Volver al formulario</a>
+    <div class="header-actions">
+        <a class="button button-light" href="{{ route('rifas.create') }}">← Volver al formulario</a>
+        <form method="POST" action="{{ route('admin.logout') }}">
+            @csrf
+            <button class="button-light" type="submit">Cerrar sesión</button>
+        </form>
+    </div>
 @endsection
 
 @section('content')
@@ -12,8 +18,6 @@
         <h1>Validación de compras</h1>
         <p class="muted">Revisa cada captura y aprueba o rechaza el pago.</p>
     </section>
-
-    <div class="alert" role="note">Acceso de demostración sin inicio de sesión. No publicar este panel así en producción.</div>
 
     <section class="kpi-grid" aria-label="Resumen de rifas">
         <div class="kpi"><span>Rifas compradas</span><strong>{{ $compradas }}</strong></div>

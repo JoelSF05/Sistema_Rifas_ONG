@@ -20,12 +20,16 @@ class RifaCompraController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $datos = $request->validate([
-            'nombre' => ['required', 'string', 'max:120'],
+            'nombre' => ['required', 'string', 'max:120', 'regex:/\A[\pL\pM ]+\z/u'],
             'correo' => ['required', 'email', 'max:150'],
-            'telefono' => ['required', 'string', 'max:20'],
-            'dni' => ['required', 'digits:8'],
+            'telefono' => ['required', 'string', 'regex:/\A[0-9]{1,9}\z/'],
+            'dni' => ['required', 'string', 'regex:/\A[0-9]{8}\z/'],
             'cantidad' => ['required', 'integer', 'min:1', 'max:15'],
             'captura' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+        ], [
+            'nombre.regex' => 'El nombre solo puede contener letras y espacios.',
+            'telefono.regex' => 'El teléfono debe contener solo números y como máximo 9 dígitos.',
+            'dni.regex' => 'El DNI debe contener exactamente 8 dígitos numéricos.',
         ]);
 
         $capturaPath = $request->file('captura')->store('comprobantes', 'public');
