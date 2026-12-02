@@ -3,7 +3,7 @@
 @section('title', 'Acceso de administración | Uj Maya')
 
 @section('header-action')
-    <a class="button button-light" href="{{ route('rifas.create') }}">← Volver al formulario</a>
+    <a class="button button-light" href="{{ route('inicio') }}">← Volver al inicio</a>
 @endsection
 
 @section('content')

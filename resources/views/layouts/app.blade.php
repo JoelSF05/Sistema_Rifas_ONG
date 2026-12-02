@@ -43,7 +43,11 @@
         @hasSection('header-action')
             @yield('header-action')
         @else
-            <a class="button button-light" href="{{ route('admin.dashboard') }}">Panel administrador</a>
+            @if (request()->routeIs('inicio'))
+                <a class="button button-light" href="{{ route('admin.dashboard') }}">Panel administrador</a>
+            @else
+                <a class="button button-light" href="{{ route('inicio') }}">Volver al inicio</a>
+            @endif
         @endif
     </div>
 </header>

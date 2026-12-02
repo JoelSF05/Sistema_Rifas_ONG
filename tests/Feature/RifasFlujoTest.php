@@ -3,7 +3,10 @@
 namespace Tests\Feature;
 
 use App\Mail\RifaAprobadaMail;
+use App\Mail\DonacionAprobadaMail;
+use App\Mail\DonacionRechazadaMail;
 use App\Models\Administrador;
+use App\Models\Donacion;
 use App\Models\Rifa;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -14,6 +17,214 @@ use Tests\TestCase;
 class RifasFlujoTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_inicio_presenta_la_informacion_del_flyer_y_las_dos_formas_de_apoyar(): void
+    {
+        $response = $this->get(route('inicio'))
+            ->assertOk()
+            ->assertSee('ONGD UJ MAYA')
+            ->assertSee('Mujeres Transformando Vidas')
+            ->assertSee('Chocolatada Navideña')
+            ->assertSee('¡Tu apoyo hará posible esta gran chocolatada!')
+            ->assertSee('class="event-details"', false)
+            ->assertSee('class="event-date"', false)
+            ->assertSee('class="event-location"', false)
+            ->assertSee('class="event-time"', false)
+            ->assertSee('Rinconada Villasol,')
+            ->assertSee('Jicamarca - Anexo 22')
+            ->assertSee('Urb. La Virreyna Mza. A Lte. 6 (Av. Cusco)')
+            ->assertSee('Cooperativa el valle 2da etapa Campoy - SJL')
+            ->assertSee('Leche')
+            ->assertSee('images/donaciones/paneton.jpg')
+            ->assertSee('images/donaciones/leche.jpg')
+            ->assertSee('images/donaciones/chocolate.jpg')
+            ->assertSee('images/donaciones/juguetes.jpg')
+            ->assertSee('¡Tu generosidad hace la diferencia!')
+            ->assertSee(route('rifas.create'), false)
+            ->assertSee(route('donaciones.create'), false)
+            ->assertSee('Panel administrador')
+            ->assertSee('href="'.route('admin.dashboard').'"', false)
+            ->assertDontSee('Yape / Plin')
+            ->assertDontSee('944 493 189')
+            ->assertDontSee('Margarita Herrera')
+            ->assertDontSee('Código QR de Yape o Plin')
+            ->assertDontSee('Espacio para QR de pago');
+
+        $html = $response->getContent();
+        $supportStart = strpos($html, 'class="home-card support-card"');
+        $supportEnd = strpos($html, '</section>', $supportStart);
+        $supportSection = substr($html, $supportStart, $supportEnd - $supportStart);
+
+        $this->assertStringContainsString('Participar en las rifas', $supportSection);
+        $this->assertStringContainsString('Hacer una donación directa', $supportSection);
+    }
+
+    public function test_donacion_directa_guarda_un_registro_separado_con_un_monto_permitido(): void
+    {
+        Storage::fake('public');
+
+        $this->get(route('donaciones.create'))
+            ->assertOk()
+            ->assertSee('Volver al inicio')
+            ->assertSee('href="'.route('inicio').'"', false)
+            ->assertSee('name="monto" value="5"', false)
+            ->assertSee('name="monto" value="10"', false)
+            ->assertSee('name="monto" value="15"', false)
+            ->assertSee('name="monto" value="20"', false)
+            ->assertSee('name="monto" value="50"', false)
+            ->assertDontSee('name="cantidad"', false)
+            ->assertDontSee('944 493 189');
+
+        $this->post(route('donaciones.store'), [
+            'nombre' => 'Ana Pérez',
+            'correo' => 'ana@example.com',
+            'telefono' => '999111222',
+            'dni' => '12345678',
+            'monto' => 20,
+            'captura' => UploadedFile::fake()->image('yape.png'),
+        ])->assertRedirect(route('donaciones.gracias'));
+
+        $this->assertDatabaseHas('donaciones', [
+            'correo' => 'ana@example.com',
+            'monto' => 20,
+            'estado' => Donacion::ESTADO_PENDIENTE,
+        ]);
+        $this->assertDatabaseCount('rifas', 0);
+        $this->assertCount(1, Storage::disk('public')->allFiles('donaciones/comprobantes'));
+    }
+
+    public function test_donacion_rechaza_montos_fuera_de_las_opciones(): void
+    {
+        Storage::fake('public');
+
+        $this->from(route('donaciones.create'))->post(route('donaciones.store'), [
+            'nombre' => 'Ana Pérez',
+            'correo' => 'ana@example.com',
+            'telefono' => '999111222',
+            'dni' => '12345678',
+            'monto' => 25,
+            'captura' => UploadedFile::fake()->image('yape.png'),
+        ])->assertSessionHasErrors('monto');
+
+        $this->assertDatabaseCount('donaciones', 0);
+    }
+
+    public function test_panel_admin_muestra_donaciones_y_permite_gestionar_su_estado_y_comprobante(): void
+    {
+        Mail::fake();
+        Storage::fake('public');
+        Storage::disk('public')->put('donaciones/comprobantes/pago.png', 'fake image content');
+        $this->authenticateAdmin();
+        $donacion = Donacion::query()->create([
+            'nombre' => 'Ana Pérez',
+            'correo' => 'ana@example.com',
+            'telefono' => '999111222',
+            'dni' => '12345678',
+            'monto' => 20,
+            'comprobante_path' => 'donaciones/comprobantes/pago.png',
+            'estado' => Donacion::ESTADO_PENDIENTE,
+        ]);
+
+        $this->get(route('admin.dashboard'))
+            ->assertOk()
+            ->assertSee('Donaciones directas')
+            ->assertSee('ana@example.com')
+            ->assertSee('S/ 20.00')
+            ->assertSee('admin-record-table-scroll')
+            ->assertSee('admin/donaciones/'.$donacion->id.'/comprobante?', false);
+
+        $url = \Illuminate\Support\Facades\URL::temporarySignedRoute(
+            'admin.donaciones.comprobante',
+            now()->addMinutes(10),
+            ['donacion' => $donacion]
+        );
+        $this->get($url)->assertOk();
+
+        $this->post(route('admin.donaciones.aprobar', $donacion))
+            ->assertRedirect(route('admin.dashboard'));
+        $this->assertSame(Donacion::ESTADO_APROBADA, $donacion->fresh()->estado);
+        Mail::assertSent(
+            DonacionAprobadaMail::class,
+            fn (DonacionAprobadaMail $mail) => $mail->hasTo('ana@example.com')
+                && str_contains($mail->render(), '¡Gracias por tu generosidad!')
+                && str_contains($mail->render(), 'S/ 20.00')
+        );
+
+        $segundaDonacion = Donacion::query()->create([
+            'nombre' => 'Luis Soto',
+            'correo' => 'luis@example.com',
+            'telefono' => '999111222',
+            'dni' => '87654321',
+            'monto' => 10,
+            'comprobante_path' => 'donaciones/comprobantes/pago.png',
+            'estado' => Donacion::ESTADO_PENDIENTE,
+        ]);
+        $this->post(route('admin.donaciones.rechazar', $segundaDonacion))
+            ->assertRedirect(route('admin.dashboard'));
+        $this->assertSame(Donacion::ESTADO_RECHAZADA, $segundaDonacion->fresh()->estado);
+        Mail::assertSent(
+            DonacionRechazadaMail::class,
+            fn (DonacionRechazadaMail $mail) => $mail->hasTo('luis@example.com')
+                && str_contains($mail->render(), 'No pudimos validar tu donación')
+                && str_contains($mail->render(), 'S/ 10.00')
+        );
+    }
+
+    public function test_panel_muestra_metricas_separadas_para_rifas_y_donaciones(): void
+    {
+        $this->authenticateAdmin();
+
+        foreach ([
+            ['cantidad' => 2, 'monto_total' => 10, 'estado' => Rifa::ESTADO_PENDIENTE],
+            ['cantidad' => 3, 'monto_total' => 15, 'estado' => Rifa::ESTADO_APROBADA],
+            ['cantidad' => 4, 'monto_total' => 20, 'estado' => Rifa::ESTADO_RECHAZADA],
+        ] as $datos) {
+            Rifa::query()->create($datos + [
+                'nombre' => 'Ana Pérez',
+                'correo' => 'ana@example.com',
+                'telefono' => '999111222',
+                'dni' => '12345678',
+                'comprobante_path' => 'comprobantes/pago.png',
+            ]);
+        }
+
+        foreach ([
+            ['monto' => 20, 'estado' => Donacion::ESTADO_PENDIENTE],
+            ['monto' => 10, 'estado' => Donacion::ESTADO_APROBADA],
+            ['monto' => 5, 'estado' => Donacion::ESTADO_RECHAZADA],
+        ] as $datos) {
+            Donacion::query()->create($datos + [
+                'nombre' => 'Luis Soto',
+                'correo' => 'luis@example.com',
+                'telefono' => '999111222',
+                'dni' => '87654321',
+                'comprobante_path' => 'donaciones/comprobantes/pago.png',
+            ]);
+        }
+
+        $html = $this->get(route('admin.dashboard'))
+            ->assertOk()
+            ->assertSee('Ver compras, comprobantes y acciones')
+            ->assertSee('Ver donaciones, comprobantes y acciones')
+            ->getContent();
+
+        $rifasInicio = strpos($html, 'class="card admin-record-card raffle-records"');
+        $rifasFin = strpos($html, '</section>', $rifasInicio);
+        $rifasHtml = substr($html, $rifasInicio, $rifasFin - $rifasInicio);
+        $donacionesInicio = strpos($html, 'class="card admin-record-card donations-admin-section"');
+        $donacionesFin = strpos($html, '</section>', $donacionesInicio);
+        $donacionesHtml = substr($html, $donacionesInicio, $donacionesFin - $donacionesInicio);
+
+        $this->assertStringContainsString('<strong>9</strong>', $rifasHtml);
+        $this->assertStringContainsString('<strong>2</strong>', $rifasHtml);
+        $this->assertStringContainsString('<strong>3</strong>', $rifasHtml);
+        $this->assertStringContainsString('S/ 25.00', $rifasHtml);
+        $this->assertStringContainsString('S/ 15.00', $rifasHtml);
+        $this->assertStringContainsString('<strong>3</strong>', $donacionesHtml);
+        $this->assertStringContainsString('<strong>1</strong>', $donacionesHtml);
+        $this->assertStringContainsString('S/ 30.00', $donacionesHtml);
+        $this->assertStringContainsString('S/ 10.00', $donacionesHtml);
+    }
 
     public function test_compra_se_guarda_pendiente_con_el_monto_correcto(): void
     {
@@ -150,8 +361,8 @@ class RifasFlujoTest extends TestCase
 
         $this->get(route('admin.dashboard'))
             ->assertOk()
-            ->assertSee('href="'.route('rifas.create').'"', false)
-            ->assertSee('Volver al formulario')
+            ->assertSee('href="'.route('inicio').'"', false)
+            ->assertSee('Volver al inicio')
             ->assertSee('admin/1/comprobante?', false)
             ->assertDontSee('/storage/comprobantes/pago.png');
     }
@@ -205,6 +416,9 @@ class RifasFlujoTest extends TestCase
         $this->get(route('rifas.create'))
             ->assertOk()
             ->assertSee('class="purchase-page"', false)
+            ->assertSee('Volver al inicio')
+            ->assertSee('href="'.route('inicio').'"', false)
+            ->assertDontSee('Panel administrador')
             ->assertSee('<strong>Lumina</strong>', false)
             ->assertSee('<span>Equipo juvenil</span>', false)
             ->assertSee('<em>de Uj Maya</em>', false)
@@ -238,6 +452,8 @@ class RifasFlujoTest extends TestCase
     {
         $this->get(route('rifas.gracias'))
             ->assertOk()
+            ->assertSee('Volver al inicio')
+            ->assertSee('href="'.route('inicio').'"', false)
             ->assertSee('¡Gracias por comprar tus rifas!')
             ->assertSee('niños y niñas disfruten de una chocolatada esta Navidad')
             ->assertSee('Cuando tu pago sea validado, te enviaremos a tu correo los números de tus rifas.');
@@ -274,6 +490,8 @@ class RifasFlujoTest extends TestCase
             ->assertOk()
             ->assertSee('name="nombre"', false)
             ->assertSee('name="password"', false)
+            ->assertSee('Volver al inicio')
+            ->assertSee('href="'.route('inicio').'"', false)
             ->assertDontSee('name="email"', false);
 
         $admin = Administrador::query()->create([
