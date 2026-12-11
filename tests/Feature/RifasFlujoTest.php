@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Mail\RifaAprobadaMail;
+use App\Mail\RifaIntegridadAprobadaMail;
 use App\Mail\DonacionAprobadaMail;
 use App\Mail\DonacionRechazadaMail;
 use App\Models\Administrador;
@@ -12,6 +13,9 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Database\Schema\Blueprint;
 use Tests\TestCase;
 
 class RifasFlujoTest extends TestCase
@@ -479,6 +483,76 @@ class RifasFlujoTest extends TestCase
             ->assertRedirect(route('admin.dashboard'));
 
         Mail::assertSent(RifaAprobadaMail::class, fn (RifaAprobadaMail $mail) => $mail->hasTo('ana@example.com'));
+    }
+
+    public function test_numeros_de_rifa_integridad_se_pueden_reenviar(): void
+    {
+        Mail::fake();
+        $this->authenticateAdmin();
+
+        Schema::create('rifas_integridad', function (Blueprint $table): void {
+            $table->id();
+            $table->unsignedBigInteger('id_original')->unique();
+            $table->string('nombre');
+            $table->string('correo');
+            $table->string('telefono');
+            $table->string('dni');
+            $table->unsignedTinyInteger('cantidad');
+            $table->decimal('monto_total', 10, 2);
+            $table->string('comprobante_path');
+            $table->string('estado');
+            $table->timestamps();
+        });
+
+        Schema::create('rifas_numeros_integridad', function (Blueprint $table): void {
+            $table->id();
+            $table->unsignedBigInteger('id_original')->unique();
+            $table->unsignedBigInteger('rifa_integridad_id');
+            $table->string('numero');
+            $table->timestamps();
+        });
+
+        $rifaId = DB::table('rifas_integridad')->insertGetId([
+            'id_original' => 1,
+            'nombre' => 'Ana Pérez',
+            'correo' => 'ana@example.com',
+            'telefono' => '999111222',
+            'dni' => '12345678',
+            'cantidad' => 2,
+            'monto_total' => 10,
+            'comprobante_path' => 'comprobantes/origen.png',
+            'estado' => Rifa::ESTADO_APROBADA,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        DB::table('rifas_numeros_integridad')->insert([
+            [
+                'id_original' => 1,
+                'rifa_integridad_id' => $rifaId,
+                'numero' => '0001',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+            [
+                'id_original' => 2,
+                'rifa_integridad_id' => $rifaId,
+                'numero' => '0002',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+        ]);
+
+        $this->post(route('admin.rifas-integridad.reenviar-correo', $rifaId))
+            ->assertRedirect(route('admin.dashboard'));
+
+        Mail::assertSent(
+            RifaIntegridadAprobadaMail::class,
+            fn (RifaIntegridadAprobadaMail $mail) => $mail->hasTo('ana@example.com')
+        );
+
+        Schema::dropIfExists('rifas_numeros_integridad');
+        Schema::dropIfExists('rifas_integridad');
     }
 
     public function test_panel_admin_exige_inicio_de_sesion_y_permite_cerrar_sesion(): void

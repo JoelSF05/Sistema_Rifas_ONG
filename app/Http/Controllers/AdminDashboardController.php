@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Mail\DonacionAprobadaMail;
 use App\Mail\DonacionRechazadaMail;
 use App\Mail\RifaAprobadaMail;
+use App\Mail\RifaIntegridadAprobadaMail;
 use App\Mail\RifaRechazadaMail;
 use App\Models\Donacion;
 use App\Models\Rifa;
@@ -13,6 +14,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
@@ -25,9 +27,67 @@ class AdminDashboardController extends Controller
         $rifas = Rifa::query()->with('numeros')->latest()->paginate(20);
         $donaciones = Donacion::query()->latest()->paginate(20, ['*'], 'donaciones_page');
 
+        $rifasIntegridad = collect();
+        $rifasIntegridadCount = 0;
+        $numerosIntegridadCount = 0;
+        $voluntariosIntegridadCount = 0;
+        $montoIntegridad = 0.0;
+        $montoIntegridadValidado = 0.0;
+
+        if (Schema::hasTable('rifas_integridad')
+            && Schema::hasTable('rifas_numeros_integridad')
+            && Schema::hasTable('voluntario_integridad')) {
+            $consultaIntegridad = DB::table('rifas_integridad');
+
+            if (Schema::hasColumn('rifas_integridad', 'voluntario_integridad_id')) {
+                $consultaIntegridad
+                    ->leftJoin('voluntario_integridad', 'voluntario_integridad.id', '=', 'rifas_integridad.voluntario_integridad_id')
+                    ->addSelect([
+                        'rifas_integridad.*',
+                        'voluntario_integridad.nombre as voluntario_nombre',
+                    ]);
+            } else {
+                $consultaIntegridad
+                    ->select('rifas_integridad.*')
+                    ->selectRaw("NULL AS voluntario_nombre");
+            }
+
+            $rifasIntegridad = $consultaIntegridad
+                ->orderByDesc('rifas_integridad.created_at')
+                ->paginate(20, ['*'], 'integridad_page');
+
+            $numerosPorRifa = DB::table('rifas_numeros_integridad')
+                ->whereIn('rifa_integridad_id', $rifasIntegridad->getCollection()->pluck('id'))
+                ->orderByRaw('CAST(numero AS UNSIGNED)')
+                ->get()
+                ->groupBy('rifa_integridad_id');
+
+            $rifasIntegridad->getCollection()->transform(function ($rifa) use ($numerosPorRifa) {
+                $rifa->numeros = $numerosPorRifa->get($rifa->id, collect());
+
+                return $rifa;
+            });
+
+            $rifasIntegridadCount = (int) DB::table('rifas_integridad')->count();
+            $numerosIntegridadCount = (int) DB::table('rifas_numeros_integridad')->count();
+            $voluntariosIntegridadCount = (int) DB::table('voluntario_integridad')->count();
+            $montoIntegridad = (float) DB::table('rifas_integridad')
+                ->where('estado', '!=', 'rechazada')
+                ->sum('monto_total');
+            $montoIntegridadValidado = (float) DB::table('rifas_integridad')
+                ->where('estado', 'validada')
+                ->sum('monto_total');
+        }
+
         return view('admin.dashboard', [
             'rifas' => $rifas,
             'donaciones' => $donaciones,
+            'rifasIntegridad' => $rifasIntegridad,
+            'rifasIntegridadCount' => $rifasIntegridadCount,
+            'numerosIntegridadCount' => $numerosIntegridadCount,
+            'voluntariosIntegridadCount' => $voluntariosIntegridadCount,
+            'montoIntegridad' => $montoIntegridad,
+            'montoIntegridadValidado' => $montoIntegridadValidado,
             'compradas' => (int) Rifa::query()->sum('cantidad'),
             'enRevision' => (int) Rifa::query()->where('estado', Rifa::ESTADO_PENDIENTE)->sum('cantidad'),
             'validadas' => (int) Rifa::query()->where('estado', Rifa::ESTADO_APROBADA)->sum('cantidad'),
@@ -196,5 +256,40 @@ class AdminDashboardController extends Controller
         }
 
         return redirect()->route('admin.dashboard')->with('estado', 'Correo con los números de rifa reenviado.');
+    }
+
+    public function reenviarCorreoIntegridad(int $rifa): RedirectResponse
+    {
+        abort_unless(Schema::hasTable('rifas_integridad')
+            && Schema::hasTable('rifas_numeros_integridad'), 404);
+
+        $dato = DB::table('rifas_integridad')->where('id', $rifa)->first();
+        abort_if($dato === null, 404);
+
+        if ($dato->estado !== Rifa::ESTADO_APROBADA) {
+            throw ValidationException::withMessages([
+                'estado' => 'Solo se pueden reenviar los números de una rifa integrada validada.',
+            ]);
+        }
+
+        $numeros = DB::table('rifas_numeros_integridad')
+            ->where('rifa_integridad_id', $dato->id)
+            ->orderByRaw('CAST(numero AS UNSIGNED)')
+            ->get()
+            ->map(fn ($numero) => (object) ['numero' => $numero->numero]);
+
+        $dato->numeros = $numeros;
+
+        try {
+            Mail::to($dato->correo)->send(new RifaIntegridadAprobadaMail($dato));
+        } catch (TransportExceptionInterface $exception) {
+            report($exception);
+
+            return redirect()->route('admin.dashboard')
+                ->with('alerta', 'No se pudo reenviar el correo de integridad democrática. Verifica la configuración SMTP.');
+        }
+
+        return redirect()->route('admin.dashboard')
+            ->with('estado', 'Correo con los números de integridad democrática reenviado.');
     }
 }

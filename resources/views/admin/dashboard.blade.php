@@ -95,6 +95,68 @@
             </details>
         </section>
 
+        <section class="card admin-record-card integridad-admin-section">
+            <span class="eyebrow">Datos Integridad democrática</span>
+            <h2>Rifas integridad democrática</h2>
+            <div class="admin-kpi-grid" aria-label="Estadísticas de integridad democrática">
+                <div class="kpi"><span>Rifas importadas</span><strong>{{ $rifasIntegridadCount }}</strong></div>
+                <div class="kpi"><span>Números importados</span><strong>{{ $numerosIntegridadCount }}</strong></div>
+                <div class="kpi"><span>Voluntarios</span><strong>{{ $voluntariosIntegridadCount }}</strong></div>
+                <div class="kpi"><span>Monto estimado</span><strong>S/ {{ number_format($montoIntegridad, 2) }}</strong></div>
+                <div class="kpi"><span>Monto validado</span><strong>S/ {{ number_format($montoIntegridadValidado, 2) }}</strong></div>
+            </div>
+            <details class="admin-record-details">
+                <summary>Ver rifas integridad democrática <span>({{ $rifasIntegridadCount }})</span></summary>
+                <div class="table-wrap admin-record-table-scroll">
+                    <table>
+                        <thead>
+                        <tr>
+                            <th>Comprador</th>
+                            <th>Contacto</th>
+                            <th>DNI</th>
+                            <th>Rifas / monto</th>
+                            <th>Voluntario</th>
+                            <th>Estado y números</th>
+                            <th>Acciones</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        @forelse ($rifasIntegridad as $rifa)
+                            <tr>
+                                <td>{{ $rifa->nombre }}<br><span class="muted">Origen #{{ $rifa->id_original }}</span></td>
+                                <td>{{ $rifa->correo }}<br>{{ $rifa->telefono }}</td>
+                                <td>{{ $rifa->dni }}</td>
+                                <td>{{ $rifa->cantidad }}<br>S/ {{ number_format((float) $rifa->monto_total, 2) }}</td>
+                                <td>{{ $rifa->voluntario_nombre ?: 'Sin asignar' }}</td>
+                                <td>
+                                    <span class="status status-{{ $rifa->estado }}">{{ ucfirst($rifa->estado) }}</span>
+                                    @if ($rifa->numeros->isNotEmpty())
+                                        <div class="number-list">{{ $rifa->numeros->pluck('numero')->join(', ') }}</div>
+                                    @endif
+                                </td>
+                                <td>
+                                    @if ($rifa->estado === \App\Models\Rifa::ESTADO_APROBADA)
+                                        <form method="POST" action="{{ route('admin.rifas-integridad.reenviar-correo', $rifa->id) }}">
+                                            @csrf
+                                            <button class="button-small" type="submit">Reenviar números</button>
+                                        </form>
+                                    @else
+                                        <span class="muted">Histórica</span>
+                                    @endif
+                                </td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="7">Aún no hay rifas integridad democrática registradas.</td></tr>
+                        @endforelse
+                        </tbody>
+                    </table>
+                </div>
+                @if ($rifasIntegridad instanceof \Illuminate\Contracts\Pagination\Paginator)
+                    <div class="pagination">{{ $rifasIntegridad->links() }}</div>
+                @endif
+            </details>
+        </section>
+
         <section class="card admin-record-card donations-admin-section">
             <span class="eyebrow">Aportes solidarios</span>
             <h2>Donaciones directas</h2>
@@ -159,4 +221,65 @@
             </details>
         </section>
     </div>
+
+    <script>
+        document.addEventListener('click', async (event) => {
+            const link = event.target.closest('.pagination a');
+
+            if (!link) {
+                return;
+            }
+
+            event.preventDefault();
+
+            const card = link.closest('.admin-record-card');
+            const details = card.querySelector('.admin-record-details');
+            const wasOpen = details?.open ?? false;
+            const selector = card.classList.contains('raffle-records')
+                ? '.raffle-records'
+                : card.classList.contains('integridad-admin-section')
+                    ? '.integridad-admin-section'
+                    : '.donations-admin-section';
+
+            card.setAttribute('aria-busy', 'true');
+            link.setAttribute('aria-disabled', 'true');
+
+            try {
+                const response = await fetch(link.href, {
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest',
+                    },
+                });
+
+                if (!response.ok) {
+                    throw new Error(`Error al cargar la página: ${response.status}`);
+                }
+
+                const html = await response.text();
+                const documentResponse = new DOMParser().parseFromString(html, 'text/html');
+                const newCard = documentResponse.querySelector(selector);
+
+                if (!newCard) {
+                    throw new Error('No se encontró el listado actualizado.');
+                }
+
+                card.replaceWith(newCard);
+
+                const replacement = document.querySelector(selector);
+                const replacementDetails = replacement?.querySelector('.admin-record-details');
+
+                if (replacementDetails) {
+                    replacementDetails.open = wasOpen;
+                }
+
+                history.replaceState({}, '', link.href);
+                replacement?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+            } catch (error) {
+                card.removeAttribute('aria-busy');
+                link.removeAttribute('aria-disabled');
+                console.error(error);
+                window.alert(error.message);
+            }
+        });
+    </script>
 @endsection

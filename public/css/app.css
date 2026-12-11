@@ -116,6 +116,57 @@ th { color: var(--navy); background: #f7f6f1; font-size: .82rem; font-weight: 65
 .actions form { margin: 0; }
 .number-list { max-width: 190px; color: var(--muted); font-size: .82rem; overflow-wrap: anywhere; }
 .pagination { margin-top: 18px; }
+.pagination nav { display: inline-flex; max-width: 100%; }
+.pagination nav > div { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.pagination nav > div > div:last-child { display: flex; align-items: center; gap: 5px; }
+.pagination a,
+.pagination span[aria-current="page"] span,
+.pagination span[aria-disabled="true"] span {
+    min-width: 38px;
+    min-height: 38px;
+}
+.pagination a,
+.pagination span[aria-current="page"] span,
+.pagination span[aria-disabled="true"] span,
+.pagination a span {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 7px;
+}
+.pagination a,
+.pagination span[aria-current="page"] span,
+.pagination span[aria-disabled="true"] span {
+    border: 1px solid #d9dce1;
+}
+.pagination a {
+    padding: 7px 10px;
+    color: var(--navy);
+    background: #fff;
+    text-decoration: none;
+    box-shadow: 0 2px 7px rgb(24 35 70 / 6%);
+    transition: background-color .15s ease, border-color .15s ease, transform .15s ease;
+}
+.pagination a:hover {
+    background: #f7f5ed;
+    border-color: #bfc6cc;
+    transform: translateY(-1px);
+}
+.pagination a[aria-disabled="true"] {
+    opacity: .55;
+    pointer-events: none;
+}
+.pagination span[aria-current="page"] span {
+    color: white;
+    background: var(--navy);
+    border-color: var(--navy);
+    font-weight: 700;
+}
+.pagination span[aria-disabled="true"] span {
+    color: #9aa0a3;
+    background: #f4f4f1;
+}
+.pagination svg { width: 16px; height: 16px; }
 .thankyou { max-width: 700px; margin: 24px auto; text-align: center; border-top: 4px solid var(--green); }
 .thankyou-mark { display: grid; place-items: center; width: 54px; height: 54px; margin: 0 auto 15px; border-radius: 50%; color: white; background: var(--green); font-size: 1.8rem; font-weight: 700; }
 .email-card { max-width: 640px; margin: 0 auto; }
@@ -521,6 +572,7 @@ body.purchase-page {
 }
 
 .admin-dashboard .donations-admin-section { border-top-color: var(--green); }
+.admin-dashboard .integridad-admin-section { border-top-color: var(--purple); }
 .admin-dashboard .admin-record-card h2 { margin: 4px 0 12px; }
 .admin-dashboard .admin-kpi-grid {
     display: grid;
