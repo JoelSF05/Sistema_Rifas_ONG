@@ -21,6 +21,46 @@
         <p class="muted">Revisa cada captura y aprueba o rechaza el pago.</p>
     </section>
 
+    <section class="card raffle-announcement-card">
+        <span class="eyebrow">Anuncio del sorteo</span>
+        <h2>Informar a los participantes de las rifas</h2>
+        <p class="muted">Este correo se enviará solo a las personas con compras validadas en las rifas de Lumina y Integridad Democrática. No incluye donaciones directas.</p>
+        <p class="muted"><strong>Para una prueba:</strong> escribe un correo en “Correo de prueba”. Así solo recibirá el anuncio esa dirección.</p>
+        <form method="POST" action="{{ route('admin.rifas.anunciar-sorteo') }}" class="raffle-announcement-form">
+            @csrf
+            <div>
+                <label for="fecha_sorteo">Fecha del sorteo</label>
+                <input id="fecha_sorteo" name="fecha_sorteo" type="date" value="{{ old('fecha_sorteo') }}" required>
+                @error('fecha_sorteo') <p class="error">{{ $message }}</p> @enderror
+            </div>
+            <div>
+                <label for="hora_sorteo">Hora del sorteo</label>
+                <input id="hora_sorteo" name="hora_sorteo" type="text" inputmode="numeric" pattern="(0?[1-9]|1[0-2]):[0-5][0-9]" value="{{ old('hora_sorteo') }}" placeholder="Ej. 6:30" maxlength="5" required>
+                @error('hora_sorteo') <p class="error">{{ $message }}</p> @enderror
+            </div>
+            <div>
+                <label for="meridiano_sorteo">AM o PM</label>
+                <select id="meridiano_sorteo" name="meridiano_sorteo" required>
+                    <option value="" {{ old('meridiano_sorteo') ? '' : 'selected' }}>Elegir</option>
+                    <option value="AM" {{ old('meridiano_sorteo') === 'AM' ? 'selected' : '' }}>AM</option>
+                    <option value="PM" {{ old('meridiano_sorteo') === 'PM' ? 'selected' : '' }}>PM</option>
+                </select>
+                @error('meridiano_sorteo') <p class="error">{{ $message }}</p> @enderror
+            </div>
+            <div>
+                <label for="enlace_facebook">Enlace de Facebook <span class="muted">(opcional)</span></label>
+                <input id="enlace_facebook" name="enlace_facebook" type="url" value="{{ old('enlace_facebook') }}" placeholder="Agregar enlace cuando esté disponible">
+                @error('enlace_facebook') <p class="error">{{ $message }}</p> @enderror
+            </div>
+            <div>
+                <label for="correo_prueba">Correo de prueba <span class="muted">(opcional)</span></label>
+                <input id="correo_prueba" name="correo_prueba" type="email" value="{{ old('correo_prueba') }}" placeholder="ejemplo@correo.com">
+                @error('correo_prueba') <p class="error">{{ $message }}</p> @enderror
+            </div>
+            <button class="button-green" type="submit" onclick="return confirm(document.querySelector('#correo_prueba').value ? '¿Enviar el anuncio solo al correo de prueba indicado?' : '¿Enviar el anuncio del sorteo a todos los participantes de las rifas?');">Enviar anuncio por correo</button>
+        </form>
+    </section>
+
     <div class="admin-records-grid">
         <section class="card admin-record-card raffle-records">
             <span class="eyebrow">Participaciones</span>

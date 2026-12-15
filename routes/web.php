@@ -41,4 +41,6 @@ Route::middleware('admin.auth')->group(function (): void {
         ->name('admin.rifas.reenviar-correo');
     Route::post('/admin/integridad/{rifa}/reenviar-correo', [AdminDashboardController::class, 'reenviarCorreoIntegridad'])
         ->name('admin.rifas-integridad.reenviar-correo');
+    Route::post('/admin/anunciar-sorteo', [AdminDashboardController::class, 'anunciarSorteo'])
+        ->name('admin.rifas.anunciar-sorteo');
 });

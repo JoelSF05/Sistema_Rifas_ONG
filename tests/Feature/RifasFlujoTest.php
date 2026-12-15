@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Mail\RifaAprobadaMail;
 use App\Mail\RifaIntegridadAprobadaMail;
+use App\Mail\AnuncioSorteoMail;
 use App\Mail\DonacionAprobadaMail;
 use App\Mail\DonacionRechazadaMail;
 use App\Models\Administrador;
@@ -483,6 +484,118 @@ class RifasFlujoTest extends TestCase
             ->assertRedirect(route('admin.dashboard'));
 
         Mail::assertSent(RifaAprobadaMail::class, fn (RifaAprobadaMail $mail) => $mail->hasTo('ana@example.com'));
+    }
+
+    public function test_admin_anuncia_sorteo_solo_a_participantes_de_rifas_validadas(): void
+    {
+        Mail::fake();
+        $this->authenticateAdmin();
+
+        Rifa::query()->create([
+            'nombre' => 'Ana Pérez',
+            'correo' => 'ana@example.com',
+            'telefono' => '999111222',
+            'dni' => '12345678',
+            'cantidad' => 1,
+            'monto_total' => 5,
+            'comprobante_path' => 'comprobantes/ana.png',
+            'estado' => Rifa::ESTADO_APROBADA,
+        ]);
+        Rifa::query()->create([
+            'nombre' => 'Luis Soto',
+            'correo' => 'luis@example.com',
+            'telefono' => '999111333',
+            'dni' => '87654321',
+            'cantidad' => 1,
+            'monto_total' => 5,
+            'comprobante_path' => 'comprobantes/luis.png',
+            'estado' => Rifa::ESTADO_PENDIENTE,
+        ]);
+        Rifa::query()->create([
+            'nombre' => 'Ana Pérez duplicada',
+            'correo' => 'ANA@example.com',
+            'telefono' => '999111444',
+            'dni' => '11223344',
+            'cantidad' => 1,
+            'monto_total' => 5,
+            'comprobante_path' => 'comprobantes/ana-2.png',
+            'estado' => Rifa::ESTADO_APROBADA,
+        ]);
+        Donacion::query()->create([
+            'nombre' => 'Donante directo',
+            'correo' => 'donante@example.com',
+            'telefono' => '999111555',
+            'dni' => '99887766',
+            'monto' => 20,
+            'comprobante_path' => 'donaciones/donante.png',
+            'estado' => Donacion::ESTADO_APROBADA,
+        ]);
+
+        $this->post(route('admin.rifas.anunciar-sorteo'), [
+            'fecha_sorteo' => '2026-12-25',
+            'hora_sorteo' => '6:30',
+            'meridiano_sorteo' => 'PM',
+            'enlace_facebook' => 'https://www.facebook.com/evento-rifa',
+        ])
+            ->assertRedirect(route('admin.dashboard'))
+            ->assertSessionHas('estado');
+
+        Mail::assertSentCount(1);
+        Mail::assertSent(AnuncioSorteoMail::class, function (AnuncioSorteoMail $mail): bool {
+            return $mail->hasTo('ana@example.com')
+                && $mail->fechaSorteo === '2026-12-25'
+                && $mail->horaSorteo === '6:30'
+                && $mail->meridianoSorteo === 'PM'
+                && $mail->enlaceFacebook === 'https://www.facebook.com/evento-rifa';
+        });
+        Mail::assertNotSent(AnuncioSorteoMail::class, fn (AnuncioSorteoMail $mail): bool =>
+            $mail->hasTo('luis@example.com') || $mail->hasTo('donante@example.com')
+        );
+    }
+
+    public function test_admin_puede_enviar_sorteo_a_un_correo_de_prueba(): void
+    {
+        Mail::fake();
+        $this->authenticateAdmin();
+
+        Rifa::query()->create([
+            'nombre' => 'Participante real',
+            'correo' => 'participante@example.com',
+            'telefono' => '999111222',
+            'dni' => '12345678',
+            'cantidad' => 1,
+            'monto_total' => 5,
+            'comprobante_path' => 'comprobantes/participante.png',
+            'estado' => Rifa::ESTADO_APROBADA,
+        ]);
+        Donacion::query()->create([
+            'nombre' => 'Donante directo',
+            'correo' => 'donante@example.com',
+            'telefono' => '999111333',
+            'dni' => '87654321',
+            'monto' => 20,
+            'comprobante_path' => 'donaciones/donante.png',
+            'estado' => Donacion::ESTADO_APROBADA,
+        ]);
+
+        $this->post(route('admin.rifas.anunciar-sorteo'), [
+            'fecha_sorteo' => '2026-12-25',
+            'hora_sorteo' => '6:30',
+            'meridiano_sorteo' => 'PM',
+            'enlace_facebook' => '',
+            'correo_prueba' => 'prueba@example.com',
+        ])
+            ->assertRedirect(route('admin.dashboard'))
+            ->assertSessionHas('estado', 'Correo de prueba enviado a prueba@example.com.');
+
+        Mail::assertSentCount(1);
+        Mail::assertSent(AnuncioSorteoMail::class, function (AnuncioSorteoMail $mail): bool {
+            return $mail->hasTo('prueba@example.com')
+                && $mail->enlaceFacebook === null;
+        });
+        Mail::assertNotSent(AnuncioSorteoMail::class, fn (AnuncioSorteoMail $mail): bool =>
+            $mail->hasTo('participante@example.com') || $mail->hasTo('donante@example.com')
+        );
     }
 
     public function test_numeros_de_rifa_integridad_se_pueden_reenviar(): void

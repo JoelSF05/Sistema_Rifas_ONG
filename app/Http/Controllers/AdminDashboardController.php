@@ -7,10 +7,12 @@ use App\Mail\DonacionRechazadaMail;
 use App\Mail\RifaAprobadaMail;
 use App\Mail\RifaIntegridadAprobadaMail;
 use App\Mail\RifaRechazadaMail;
+use App\Mail\AnuncioSorteoMail;
 use App\Models\Donacion;
 use App\Models\Rifa;
 use App\Services\GeneradorNumerosRifaService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
@@ -291,5 +293,87 @@ class AdminDashboardController extends Controller
 
         return redirect()->route('admin.dashboard')
             ->with('estado', 'Correo con los números de integridad democrática reenviado.');
+    }
+
+    public function anunciarSorteo(Request $request): RedirectResponse
+    {
+        $datos = $request->validate([
+            'fecha_sorteo' => ['required', 'date'],
+            'hora_sorteo' => ['required', 'regex:/^(0?[1-9]|1[0-2]):[0-5][0-9]$/'],
+            'meridiano_sorteo' => ['required', 'in:AM,PM'],
+            'enlace_facebook' => ['nullable', 'url', 'max:500'],
+            'correo_prueba' => ['nullable', 'email', 'max:150'],
+        ], [
+            'fecha_sorteo.required' => 'Indica la fecha del sorteo.',
+            'fecha_sorteo.date' => 'La fecha del sorteo no es válida.',
+            'hora_sorteo.required' => 'Indica la hora del sorteo.',
+            'hora_sorteo.regex' => 'La hora del sorteo no es válida.',
+            'meridiano_sorteo.required' => 'Selecciona AM o PM.',
+            'meridiano_sorteo.in' => 'Selecciona AM o PM.',
+            'enlace_facebook.url' => 'El enlace de Facebook no es válido.',
+            'correo_prueba.email' => 'El correo de prueba no es válido.',
+        ]);
+
+        if (!empty($datos['correo_prueba'])) {
+            $destinatarios = collect([strtolower(trim($datos['correo_prueba']))]);
+        } else {
+            $correos = Rifa::query()
+                ->where('estado', Rifa::ESTADO_APROBADA)
+                ->pluck('correo');
+
+            if (Schema::hasTable('rifas_integridad')) {
+                $correos = $correos->merge(
+                    DB::table('rifas_integridad')
+                        ->where('estado', Rifa::ESTADO_APROBADA)
+                        ->pluck('correo')
+                );
+            }
+
+            $destinatarios = $correos
+                ->map(fn ($correo) => strtolower(trim((string) $correo)))
+                ->filter(fn ($correo) => filter_var($correo, FILTER_VALIDATE_EMAIL))
+                ->unique()
+                ->values();
+        }
+
+        if ($destinatarios->isEmpty()) {
+            return redirect()->route('admin.dashboard')
+                ->with('alerta', 'No hay participantes con compras validadas para recibir el anuncio.');
+        }
+
+        $enviados = 0;
+        $fallidos = 0;
+
+        foreach ($destinatarios as $correo) {
+            try {
+                Mail::mailer('raffle_announcement')
+                    ->to($correo)
+                    ->send(new AnuncioSorteoMail(
+                        $datos['fecha_sorteo'],
+                        $datos['hora_sorteo'],
+                        $datos['meridiano_sorteo'],
+                        $datos['enlace_facebook'] ?: null
+                    ));
+                $enviados++;
+            } catch (TransportExceptionInterface $exception) {
+                $fallidos++;
+                report($exception);
+            }
+        }
+
+        $estadoPrueba = !empty($datos['correo_prueba'])
+            ? "Correo de prueba enviado a {$datos['correo_prueba']}."
+            : "Anuncio de sorteo enviado a {$enviados} participante(s).";
+
+        if ($fallidos > 0) {
+            return redirect()->route('admin.dashboard')
+                ->with('estado', $estadoPrueba)
+                ->with('alerta', !empty($datos['correo_prueba'])
+                    ? 'No se pudo enviar el correo de prueba. Revisa la configuración SMTP.'
+                    : "No se pudo enviar a {$fallidos} participante(s). Revisa la configuración SMTP.");
+        }
+
+        return redirect()->route('admin.dashboard')
+            ->with('estado', $estadoPrueba);
     }
 }
