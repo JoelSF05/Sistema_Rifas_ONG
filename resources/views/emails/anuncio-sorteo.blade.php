@@ -11,6 +11,6 @@
         <p>Muy pronto compartiremos el enlace de Facebook para seguir el sorteo en vivo.</p>
     @endif
 
-    <p>Gracias por participar en las rifas de Lumina y Uj Maya ONGD.</p>
+    <p>Gracias por participar en las rifas de Uj Maya ONGD.</p>
 </body>
 </html>

@@ -473,7 +473,7 @@ class RifasFlujoTest extends TestCase
             ->assertForbidden();
     }
 
-    public function test_encabezado_muestra_las_dos_identidades_junto_a_sus_logos(): void
+    public function test_encabezado_muestra_la_identidad_de_uj_maya_con_su_logo(): void
     {
         $this->get(route('rifas.create'))
             ->assertOk()
@@ -481,11 +481,9 @@ class RifasFlujoTest extends TestCase
             ->assertSee('Volver al inicio')
             ->assertSee('href="'.route('inicio').'"', false)
             ->assertDontSee('Panel administrador')
-            ->assertSee('<strong>Lumina</strong>', false)
-            ->assertSee('<span>Equipo juvenil</span>', false)
-            ->assertSee('<em>de Uj Maya</em>', false)
             ->assertSee('<strong>Uj Maya</strong>', false)
             ->assertSee('<span>ONGD</span>', false)
+            ->assertDontSee('Lumina')
             ->assertSee('Pago por QR')
             ->assertSee('Captura del pago por QR')
             ->assertDontSee('Número de Yape:')
@@ -816,6 +814,45 @@ class RifasFlujoTest extends TestCase
             ])
             ->assertRedirect(route('admin.login'))
             ->assertSessionHasErrors('credentials');
+    }
+
+    public function test_comando_elimina_donacion_de_prueba_y_reinicia_el_siguiente_id(): void
+    {
+        Storage::fake('public');
+        Storage::disk('public')->put('donaciones/comprobantes/prueba.png', 'prueba');
+
+        $donacion = Donacion::query()->create([
+            'id' => 3,
+            'nombre' => 'Donante de prueba',
+            'correo' => 'prueba@example.com',
+            'telefono' => '999111222',
+            'dni' => '12345678',
+            'monto' => 5,
+            'comprobante_path' => 'donaciones/comprobantes/prueba.png',
+            'estado' => Donacion::ESTADO_PENDIENTE,
+        ]);
+
+        $this->artisan('donaciones:limpiar-prueba', [
+            'id' => $donacion->id,
+            '--reset' => 3,
+        ])
+            ->assertSuccessful()
+            ->expectsOutputToContain('eliminados');
+
+        $this->assertDatabaseMissing('donaciones', ['id' => 3]);
+        Storage::disk('public')->assertMissing('donaciones/comprobantes/prueba.png');
+
+        $siguiente = Donacion::query()->create([
+            'nombre' => 'Donante siguiente',
+            'correo' => 'siguiente@example.com',
+            'telefono' => '999111223',
+            'dni' => '12345679',
+            'monto' => 5,
+            'comprobante_path' => 'donaciones/comprobantes/siguiente.png',
+            'estado' => Donacion::ESTADO_PENDIENTE,
+        ]);
+
+        $this->assertSame(3, $siguiente->id);
     }
 
     private function authenticateAdmin(): void

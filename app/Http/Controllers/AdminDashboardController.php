@@ -152,7 +152,7 @@ class AdminDashboardController extends Controller
         });
 
         try {
-            Mail::to($aprobado->correo)->send(new DonativoAprobadoMail($aprobado));
+            Mail::mailer('donations')->to($aprobado->correo)->send(new DonativoAprobadoMail($aprobado));
         } catch (TransportExceptionInterface $exception) {
             report($exception);
 
@@ -199,7 +199,7 @@ class AdminDashboardController extends Controller
         });
 
         try {
-            Mail::to($aprobada->correo)->send(new DonacionAprobadaMail($aprobada));
+            Mail::mailer('donations')->to($aprobada->correo)->send(new DonacionAprobadaMail($aprobada));
         } catch (TransportExceptionInterface $exception) {
             report($exception);
 
@@ -228,7 +228,7 @@ class AdminDashboardController extends Controller
         });
 
         try {
-            Mail::to($rechazada->correo)->send(new DonacionRechazadaMail($rechazada));
+            Mail::mailer('donations')->to($rechazada->correo)->send(new DonacionRechazadaMail($rechazada));
         } catch (TransportExceptionInterface $exception) {
             report($exception);
 

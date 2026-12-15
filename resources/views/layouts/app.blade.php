@@ -11,21 +11,7 @@
 <body class="@yield('body-class')">
 <header class="site-header">
     <div class="header-inner">
-        <div class="brand-row" aria-label="Lumina y Uj Maya ONGD">
-            <div class="identity-lockup" aria-label="Lumina, Equipo juvenil de Uj Maya">
-                <div class="brand brand-lumina">
-                    @if (file_exists(public_path(config('rifas.logo_lumina'))))
-                        <img src="{{ asset(config('rifas.logo_lumina')) }}" alt="Logo de Lumina">
-                    @else
-                        <span class="brand-placeholder">Lumina</span>
-                    @endif
-                </div>
-                <div class="identity-copy lumina-copy">
-                    <strong>Lumina</strong>
-                    <span>Equipo juvenil</span>
-                    <em>de Uj Maya</em>
-                </div>
-            </div>
+        <div class="brand-row" aria-label="Uj Maya ONGD">
             <div class="identity-lockup ujmaya-lockup" aria-label="Uj Maya ONGD">
                 <div class="brand brand-ujmaya">
                     @if (file_exists(public_path(config('rifas.logo_ujmaya'))))
@@ -62,6 +48,6 @@
     @yield('content')
 </main>
 
-<footer class="footer">Lumina &middot; Equipo juvenil de Uj Maya &middot; Uj Maya ONGD</footer>
+<footer class="footer">Uj Maya ONGD</footer>
 </body>
 </html>

@@ -2,7 +2,7 @@
 
 ## Informe breve
 
-Aplicación web para gestionar una rifa solidaria de Lumina, el equipo juvenil de Uj Maya ONGD. Las personas participantes registran sus datos, eligen de 1 a 15 rifas y adjuntan el comprobante del pago por QR. El equipo administrador revisa cada compra y la aprueba o rechaza. Al aprobarla, el sistema asigna códigos correlativos únicos de cuatro dígitos y los envía al correo indicado.
+Aplicación web para gestionar rifas solidarias de Uj Maya ONGD. Las personas participantes registran sus datos, eligen de 1 a 15 rifas y adjuntan el comprobante del pago por QR. El equipo administrador revisa cada compra y la aprueba o rechaza. Al aprobarla, el sistema asigna códigos correlativos únicos de cuatro dígitos y los envía al correo indicado.
 
 ### Tecnologías y herramientas
 
@@ -41,7 +41,7 @@ composer install
 php artisan key:generate
 ```
 
-Antes de ejecutar `key:generate`, crea el archivo `.env` en la raíz con la configuración local. No uses credenciales de producción en el entorno local ni publiques `.env`. Configura la conexión de MySQL (`DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`). El nombre y la contraseña de administración se guardan en la tabla `administradores`; la contraseña se almacena con hash y no se configura en `.env`. El precio de simulación es S/ 5 y se modifica mediante `RIFA_PRECIO`. Guarda los logos en `public/images/logo-lumina.png` y `public/images/logo-ujmaya.png`, el QR en `public/images/qr-pago.png` y las fotos de premios en `public/images/premios/`. Las rutas y nombres de premios están declarados en la vista `resources/views/rifas/create.blade.php`. Las imágenes opcionales de productos de donación pueden colocarse en `public/images/donaciones/` con los nombres indicados en `resources/views/home.blade.php`.
+Antes de ejecutar `key:generate`, crea el archivo `.env` en la raíz con la configuración local. No uses credenciales de producción en el entorno local ni publiques `.env`. Configura la conexión de MySQL (`DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`). El nombre y la contraseña de administración se guardan en la tabla `administradores`; la contraseña se almacena con hash y no se configura en `.env`. El precio de simulación es S/ 5 y se modifica mediante `RIFA_PRECIO`. Guarda el logo en `public/images/logo-ujmaya.png`, el QR en `public/images/qr-pago.png` y las fotos de premios en `public/images/premios/`. Las rutas y nombres de premios están declarados en la vista `resources/views/rifas/create.blade.php`. Las imágenes opcionales de productos de donación pueden colocarse en `public/images/donaciones/` con los nombres indicados en `resources/views/home.blade.php`.
 
 Las migraciones crean `rifas` y `rifa_numeros` si no existen, usando el esquema actual (`monto_total`, `comprobante_path` y los estados `pendiente`, `validada`, `rechazada`). Si las tablas ya existen, se conservan y no se alteran. También se crean `rifa_secuencias` para los códigos consecutivos, `administradores` para el acceso al panel y `donaciones` para separar los aportes directos de las compras de rifas.
 

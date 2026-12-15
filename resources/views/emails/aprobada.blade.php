@@ -9,6 +9,6 @@
             <li><strong>{{ $numero->numero }}</strong></li>
         @endforeach
     </ul>
-    <p>¡Gracias por apoyar a Lumina y Uj Maya ONGD!</p>
+    <p>¡Gracias por apoyar a Uj Maya ONGD!</p>
 </body>
 </html>

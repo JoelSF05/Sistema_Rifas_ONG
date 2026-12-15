@@ -30,7 +30,7 @@
     <section class="card raffle-announcement-card">
         <span class="eyebrow">Anuncio del sorteo</span>
         <h2>Informar a los participantes de las rifas</h2>
-        <p class="muted">Este correo se enviará solo a las personas con compras validadas en las rifas de Lumina y Integridad Democrática. No incluye donaciones directas.</p>
+        <p class="muted">Este correo se enviará solo a las personas con compras validadas en las rifas y sorteos de Integridad Democrática. No incluye donaciones directas.</p>
         <p class="muted"><strong>Para una prueba:</strong> escribe un correo en “Correo de prueba”. Así solo recibirá el anuncio esa dirección.</p>
         <form method="POST" action="{{ route('admin.rifas.anunciar-sorteo') }}" class="raffle-announcement-form">
             @csrf

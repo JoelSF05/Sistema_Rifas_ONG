@@ -28,9 +28,6 @@ a { color: var(--navy-soft); }
 .brand img { display: block; width: 100%; height: 100%; max-width: 100%; max-height: 100%; object-fit: contain; }
 .brand-placeholder { display: grid; width: 100%; height: 100%; place-items: center; padding: 5px; color: var(--navy-soft); background: #f7f5ed; border-radius: 8px; }
 .identity-copy { display: flex; flex-direction: column; color: var(--navy); font-size: .84rem; line-height: 1.3; }
-.lumina-copy strong { font-size: 1.05rem; font-weight: 750; }
-.lumina-copy span, .lumina-copy em { font-weight: 400; }
-.lumina-copy em { font-style: italic; }
 .ujmaya-copy { flex-direction: row; align-items: baseline; gap: 5px; white-space: nowrap; font-size: .95rem; }
 .ujmaya-copy strong { font-weight: 750; }
 .ujmaya-copy span { font-weight: 400; }
@@ -189,7 +186,6 @@ th { color: var(--navy); background: #f7f6f1; font-size: .82rem; font-weight: 65
     .ujmaya-lockup { padding-left: 8px; }
     .brand { flex-basis: 56px; width: 56px; height: 56px; }
     .identity-copy { font-size: .76rem; }
-    .lumina-copy strong { font-size: .94rem; }
     .ujmaya-copy { gap: 3px; font-size: .82rem; }
     .two-col, .kpi-grid { grid-template-columns: 1fr; }
     .container { padding-top: 25px; }

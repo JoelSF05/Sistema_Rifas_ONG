@@ -9,6 +9,6 @@
         <p>Descripción: {{ $donativo->descripcion }}</p>
     @endif
     <p>Gracias por tu generosidad y por ayudar a llevar esperanza y sonrisas a los niños y niñas de Jicamarca.</p>
-    <p>Gracias por apoyar a Lumina y Uj Maya ONGD.</p>
+    <p>Gracias por apoyar a Uj Maya ONGD.</p>
 </body>
 </html>
