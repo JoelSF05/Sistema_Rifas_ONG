@@ -5,6 +5,7 @@ return [
     'env' => env('APP_ENV', 'production'),
     'debug' => (bool) env('APP_DEBUG', false),
     'url' => env('APP_URL', 'http://localhost'),
+    'rifas_activas' => env('MODULO_RIFAS_ACTIVO', false),
     'timezone' => 'America/Lima',
     'locale' => 'es',
     'fallback_locale' => 'en',

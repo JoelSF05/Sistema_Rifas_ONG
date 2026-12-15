@@ -7,8 +7,10 @@ use App\Mail\RifaIntegridadAprobadaMail;
 use App\Mail\AnuncioSorteoMail;
 use App\Mail\DonacionAprobadaMail;
 use App\Mail\DonacionRechazadaMail;
+use App\Mail\DonativoAprobadoMail;
 use App\Models\Administrador;
 use App\Models\Donacion;
+use App\Models\Donativo;
 use App\Models\Rifa;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -35,8 +37,13 @@ class RifasFlujoTest extends TestCase
             ->assertSee('class="event-date"', false)
             ->assertSee('class="event-location"', false)
             ->assertSee('class="event-time"', false)
+            ->assertSee('19-12')
             ->assertSee('Rinconada Villasol,')
             ->assertSee('Jicamarca - Anexo 22')
+            ->assertSee('22-12')
+            ->assertSee('Dirección exacta por confirmar')
+            ->assertSee('Arequipa')
+            ->assertSee('9:00')
             ->assertSee('Urb. La Virreyna Mza. A Lte. 6 (Av. Cusco)')
             ->assertSee('Cooperativa el valle 2da etapa Campoy - SJL')
             ->assertSee('Leche')
@@ -44,9 +51,13 @@ class RifasFlujoTest extends TestCase
             ->assertSee('images/donaciones/leche.jpg')
             ->assertSee('images/donaciones/chocolate.jpg')
             ->assertSee('images/donaciones/juguetes.jpg')
+            ->assertSee('Ropa usable')
+            ->assertSee('Artículos usables')
             ->assertSee('¡Tu generosidad hace la diferencia!')
             ->assertSee(route('rifas.create'), false)
             ->assertSee(route('donaciones.create'), false)
+            ->assertSee(route('donativos.create'), false)
+            ->assertSee('Hacer tu donativo')
             ->assertSee('Panel administrador')
             ->assertSee('href="'.route('admin.dashboard').'"', false)
             ->assertDontSee('Yape / Plin')
@@ -112,6 +123,52 @@ class RifasFlujoTest extends TestCase
         ])->assertSessionHasErrors('monto');
 
         $this->assertDatabaseCount('donaciones', 0);
+    }
+
+    public function test_donativo_guarda_foto_pendiente_y_el_admin_puede_validarlo(): void
+    {
+        Mail::fake();
+        Storage::fake('public');
+
+        $this->get(route('donativos.create'))
+            ->assertOk()
+            ->assertSee('Haz tu donativo')
+            ->assertSee('describe brevemente los productos')
+            ->assertSee('Primero toma una fotografía clara')
+            ->assertDontSee('Código QR', false);
+
+        $this->post(route('donativos.store'), [
+            'nombre' => 'Ana Pérez',
+            'correo' => 'ana@example.com',
+            'telefono' => '999111222',
+            'dni' => '12345678',
+            'tipo_producto' => 'Ropa usable',
+            'cantidad' => '5 prendas',
+            'descripcion' => 'Abrigos y chompas limpias',
+            'foto' => UploadedFile::fake()->image('ropa.png'),
+        ])->assertRedirect(route('donativos.gracias'));
+
+        $donativo = Donativo::query()->where('correo', 'ana@example.com')->firstOrFail();
+        $this->assertSame(Donativo::ESTADO_PENDIENTE, $donativo->estado);
+        $this->assertCount(1, Storage::disk('public')->allFiles('donativos/fotos'));
+
+        $this->authenticateAdmin();
+        $this->get(route('admin.dashboard'))
+            ->assertOk()
+            ->assertSee('Donativos')
+            ->assertSee('Ropa usable')
+            ->assertSee('5 prendas');
+
+        $this->post(route('admin.donativos.aprobar', $donativo))
+            ->assertRedirect(route('admin.dashboard'));
+        $this->assertSame(Donativo::ESTADO_APROBADA, $donativo->fresh()->estado);
+        Mail::assertSent(
+            DonativoAprobadoMail::class,
+            fn (DonativoAprobadoMail $mail) => $mail->hasTo('ana@example.com')
+                && str_contains($mail->render(), '¡Tu donativo fue validado!')
+                && str_contains($mail->render(), 'Ropa usable')
+                && str_contains($mail->render(), 'Gracias por tu generosidad')
+        );
     }
 
     public function test_panel_admin_muestra_donaciones_y_permite_gestionar_su_estado_y_comprobante(): void

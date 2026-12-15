@@ -17,10 +17,16 @@
 @section('content')
     <section class="intro">
         <span class="eyebrow">Administración</span>
-        <h1>Validación de compras</h1>
-        <p class="muted">Revisa cada captura y aprueba o rechaza el pago.</p>
+        @if (config('app.rifas_activas'))
+            <h1>Validación de compras</h1>
+            <p class="muted">Revisa cada captura y aprueba o rechaza el pago.</p>
+        @else
+            <h1>Validación de donaciones directas</h1>
+            <p class="muted">Revisa cada comprobante y aprueba o rechaza la donación.</p>
+        @endif
     </section>
 
+    @if (config('app.rifas_activas'))
     <section class="card raffle-announcement-card">
         <span class="eyebrow">Anuncio del sorteo</span>
         <h2>Informar a los participantes de las rifas</h2>
@@ -60,8 +66,10 @@
             <button class="button-green" type="submit" onclick="return confirm(document.querySelector('#correo_prueba').value ? '¿Enviar el anuncio solo al correo de prueba indicado?' : '¿Enviar el anuncio del sorteo a todos los participantes de las rifas?');">Enviar anuncio por correo</button>
         </form>
     </section>
+    @endif
 
     <div class="admin-records-grid">
+        @if (config('app.rifas_activas'))
         <section class="card admin-record-card raffle-records">
             <span class="eyebrow">Participaciones</span>
             <h2>Compras de rifas</h2>
@@ -134,7 +142,9 @@
                 <div class="pagination">{{ $rifas->links() }}</div>
             </details>
         </section>
+        @endif
 
+        @if (config('app.rifas_activas'))
         <section class="card admin-record-card integridad-admin-section">
             <span class="eyebrow">Datos Integridad democrática</span>
             <h2>Rifas integridad democrática</h2>
@@ -196,6 +206,7 @@
                 @endif
             </details>
         </section>
+        @endif
 
         <section class="card admin-record-card donations-admin-section">
             <span class="eyebrow">Aportes solidarios</span>
@@ -260,6 +271,67 @@
                 <div class="pagination">{{ $donaciones->links() }}</div>
             </details>
         </section>
+
+        <section class="card admin-record-card donativos-admin-section">
+            <span class="eyebrow">Productos físicos</span>
+            <h2>Donativos</h2>
+            <div class="admin-kpi-grid" aria-label="Estadísticas de donativos">
+                <div class="kpi"><span>Donativos registrados</span><strong>{{ $donativosRegistrados }}</strong></div>
+                <div class="kpi"><span>En espera de validación</span><strong>{{ $donativosEnRevision }}</strong></div>
+                <div class="kpi"><span>Donativos validados</span><strong>{{ $donativosValidados }}</strong></div>
+            </div>
+            <details class="admin-record-details">
+                <summary>Ver donativos y fotografías <span>({{ $donativos->total() }})</span></summary>
+                <p class="muted">Revisa cada foto y valida o rechaza el donativo.</p>
+                <div class="table-wrap admin-record-table-scroll">
+                    <table>
+                        <thead>
+                        <tr>
+                            <th>Donante</th>
+                            <th>Contacto</th>
+                            <th>DNI</th>
+                            <th>Producto</th>
+                            <th>Descripción</th>
+                            <th>Fotografía</th>
+                            <th>Estado y acciones</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        @forelse ($donativos as $donativo)
+                            <tr>
+                                <td>{{ $donativo->nombre }}<br><span class="muted">#{{ $donativo->id }}</span></td>
+                                <td>{{ $donativo->correo }}<br>{{ $donativo->telefono }}</td>
+                                <td>{{ $donativo->dni }}</td>
+                                <td>{{ $donativo->tipo_producto }}<br><strong>{{ $donativo->cantidad }}</strong></td>
+                                <td>{{ $donativo->descripcion ?: 'Sin descripción' }}</td>
+                                <td>
+                                    <a href="{{ \Illuminate\Support\Facades\URL::temporarySignedRoute('admin.donativos.foto', now()->addMinutes(10), ['donativo' => $donativo]) }}" target="_blank" rel="noopener">Ver fotografía</a>
+                                </td>
+                                <td>
+                                    <span class="status status-{{ $donativo->estado }}">{{ ucfirst($donativo->estado) }}</span>
+                                    @if ($donativo->estado === \App\Models\Donativo::ESTADO_PENDIENTE)
+                                        <div class="actions">
+                                            <form method="POST" action="{{ route('admin.donativos.aprobar', $donativo) }}">
+                                                @csrf
+                                                <button class="button-green button-small" type="submit">Aceptar</button>
+                                            </form>
+                                            <form method="POST" action="{{ route('admin.donativos.rechazar', $donativo) }}">
+                                                @csrf
+                                                <button class="button-red button-small" type="submit">Rechazar</button>
+                                            </form>
+                                        </div>
+                                    @endif
+                                </td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="7">Aún no hay donativos registrados.</td></tr>
+                        @endforelse
+                        </tbody>
+                    </table>
+                </div>
+                <div class="pagination">{{ $donativos->links() }}</div>
+            </details>
+        </section>
     </div>
 
     <script>
@@ -279,7 +351,9 @@
                 ? '.raffle-records'
                 : card.classList.contains('integridad-admin-section')
                     ? '.integridad-admin-section'
-                    : '.donations-admin-section';
+                    : card.classList.contains('donativos-admin-section')
+                        ? '.donativos-admin-section'
+                        : '.donations-admin-section';
 
             card.setAttribute('aria-busy', 'true');
             link.setAttribute('aria-disabled', 'true');

@@ -58,7 +58,7 @@ php -r 'fwrite(STDERR, "Contraseña: "); $password = trim(fgets(STDIN)); echo pa
 
 En phpMyAdmin, inserta el nombre elegido y el hash resultante en las columnas `nombre` y `password` de `administradores`. Nunca guardes la contraseña sin hash. En local, también puedes insertar el registro directamente desde Laravel con `Administrador::create(['nombre' => '...', 'password' => '...'])`; el modelo genera el hash automáticamente. Abre `http://127.0.0.1:8000`. Los correos locales usan el driver `log`; para enviar correo real, configura `MAIL_MAILER=smtp` y las credenciales SMTP del hosting en el `.env` del servidor.
 
-Si no puedes ejecutar migraciones en cPanel, crea la tabla desde la pestaña SQL de phpMyAdmin:
+Si no puedes ejecutar migraciones, crea la tabla desde la pestaña SQL de phpMyAdmin:
 
 ```sql
 CREATE TABLE IF NOT EXISTS administradores (

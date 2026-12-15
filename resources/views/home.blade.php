@@ -10,7 +10,10 @@
         <p class="home-tagline">“¡Tu apoyo hará posible esta gran chocolatada!”</p>
         <div class="event-details">
             <article class="event-date"><span>Fecha</span><strong>19-12</strong></article>
+            <article class="event-date"><span>Fecha</span><strong>22-12</strong></article>
             <article class="event-location"><span>Lugar</span><strong>Rinconada Villasol, Jicamarca - Anexo 22</strong></article>
+            <article class="event-location"><span>Lugar</span><strong>Dirección exacta por confirmar - Arequipa</strong></article>
+            <article class="event-time"><span>Hora</span><strong>9:00 am</strong></article>
             <article class="event-time"><span>Hora</span><strong>9:00 am</strong></article>
         </div>
     </section>
@@ -35,6 +38,8 @@
                 ['name' => 'Leche', 'image' => 'images/donaciones/leche.jpg'],
                 ['name' => 'Chocolate', 'image' => 'images/donaciones/chocolate.jpg'],
                 ['name' => 'Juguetes', 'image' => 'images/donaciones/juguetes.jpg'],
+                ['name' => 'Ropa usable', 'image' => 'images/donaciones/ropa-usable.jpg'],
+                ['name' => 'Artículos usables', 'image' => 'images/donaciones/articulos-usables.jpg'],
             ] as $product)
                 <article class="donation-product">
                     <div class="donation-product-image">
@@ -45,9 +50,12 @@
                 </article>
             @endforeach
         </div>
-        <div class="support-actions">
-            <a class="button" href="{{ route('rifas.create') }}">Participar en las rifas</a>
+        <div class="support-actions {{ config('app.rifas_activas') ? 'support-actions-active' : 'support-actions-inactive' }}">
+            @if (config('app.rifas_activas'))
+                <a class="button" href="{{ route('rifas.create') }}">Participar en las rifas</a>
+            @endif
             <a class="button button-donate" href="{{ route('donaciones.create') }}">Hacer una donación directa</a>
+            <a class="button" href="{{ route('donativos.create') }}">Hacer tu donativo</a>
         </div>
     </section>
 
