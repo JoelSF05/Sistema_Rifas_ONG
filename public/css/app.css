@@ -502,10 +502,12 @@ body.purchase-page {
 .home-page .home-hero h1 { margin: 5px 0 2px; font-size: clamp(2.2rem, 5vw, 3.25rem); font-weight: 750; letter-spacing: -.04em; }
 .home-page .home-tagline { margin: 0; color: var(--navy-soft); font-size: clamp(1.05rem, 2.4vw, 1.35rem); font-style: italic; font-weight: 650; }
 .home-page .event-details { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 19px; }
+.home-page .event-column-label { display: inline-flex; justify-content: center; align-items: center; justify-self: center; padding: 4px 12px; color: var(--navy); background: #f1e8ce; border-radius: 999px; font-size: .82rem; font-weight: 750; text-align: center; }
 .home-page .event-details article { display: grid; align-content: center; justify-items: center; gap: 2px; min-height: 72px; height: 100%; padding: 9px 12px; background: linear-gradient(145deg, #fffefa, #f8f6ef); border: 1px solid #e8dfc8; border-radius: 12px; box-shadow: 0 4px 12px rgb(24 35 70 / 5%); }
 .home-page .event-details span { display: inline-flex; align-items: center; gap: 5px; color: var(--purple); font-size: .8rem; font-weight: 700; }
 .home-page .event-details span::before { color: var(--yellow); font-size: .88rem; line-height: 1; }
 .home-page .event-date span::before { content: "▦"; }
+.home-page .event-date-green span::before { color: var(--green); }
 .home-page .event-location span::before { content: "⌖"; }
 .home-page .event-time span::before { content: "◷"; }
 .home-page .event-details strong { max-width: 100%; color: var(--navy); font-size: 1.02rem; line-height: 1.35; }
@@ -515,6 +517,7 @@ body.purchase-page {
 .home-page .collection-card { border-left: 4px solid var(--yellow); }
 .home-page .collection-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .home-page .collection-grid article { position: relative; padding: 17px 18px 17px 20px; background: linear-gradient(135deg, #fffefa, #f5f2e8); border: 1px solid #e8e2d4; border-radius: 12px; box-shadow: 0 4px 12px rgb(24 35 70 / 4%); }
+.home-page .collection-grid .collection-item-wide { grid-column: 1 / -1; text-align: center; }
 .home-page .collection-grid article::before { position: absolute; top: 14px; bottom: 14px; left: 0; width: 3px; background: var(--yellow); border-radius: 0 3px 3px 0; content: ""; }
 .home-page .collection-city { display: inline-block; padding: 3px 9px; color: var(--navy); background: #f1e8ce; border-radius: 999px; font-size: .82rem; font-weight: 750; }
 .home-page .collection-grid p { margin: 8px 0 0; line-height: 1.5; }
