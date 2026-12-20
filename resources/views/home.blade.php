@@ -18,11 +18,10 @@
     @php
         $recuerdos = [
             ['type' => 'image', 'src' => asset('images/chocolatada_19_dic.jpg'), 'alt' => 'Chocolatada realizada el 19 de diciembre en Jicamarca - Foto 1'],
-            ['type' => 'image', 'src' => asset('images/chocolatada_19_dic-2.jpg'), 'alt' => 'Chocolatada realizada el 19 de diciembre en Jicamarca - Foto 2'],
-            ['type' => 'image', 'src' => asset('images/chocolatada_19_dic-3.jpg'), 'alt' => 'Chocolatada realizada el 19 de diciembre en Jicamarca - Foto 3'],
-            ['type' => 'image', 'src' => asset('images/chocolatada_19_dic-4.jpg'), 'alt' => 'Chocolatada realizada el 19 de diciembre en Jicamarca - Foto 4'],
-            ['type' => 'image', 'src' => asset('images/chocolatada_19_dic-5.jpg'), 'alt' => 'Chocolatada realizada el 19 de diciembre en Jicamarca - Foto 5'],
-            ['type' => 'image', 'src' => asset('images/chocolatada_19_dic-6.jpg'), 'alt' => 'Chocolatada realizada el 19 de diciembre en Jicamarca - Foto 6'],
+            ['type' => 'image', 'src' => asset('images/chocolatada_19_dic-3.jpg'), 'alt' => 'Chocolatada realizada el 19 de diciembre en Jicamarca - Foto 2'],
+            ['type' => 'image', 'src' => asset('images/chocolatada_19_dic-4.jpg'), 'alt' => 'Chocolatada realizada el 19 de diciembre en Jicamarca - Foto 3'],
+            ['type' => 'image', 'src' => asset('images/chocolatada_19_dic-5.jpg'), 'alt' => 'Chocolatada realizada el 19 de diciembre en Jicamarca - Foto 4'],
+            ['type' => 'image', 'src' => asset('images/chocolatada_19_dic-6.jpg'), 'alt' => 'Chocolatada realizada el 19 de diciembre en Jicamarca - Foto 5'],
             ['type' => 'video', 'src' => asset('images/chocolatada_19_dic-video.mp4'), 'alt' => 'Video de la chocolatada realizada el 19 de diciembre en Jicamarca'],
         ];
     @endphp
