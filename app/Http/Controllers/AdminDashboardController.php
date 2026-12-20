@@ -2,15 +2,10 @@
 
 namespace App\Http\Controllers;
 
-use App\Mail\DonacionAprobadaMail;
-use App\Mail\DonacionRechazadaMail;
-use App\Mail\DonativoAprobadoMail;
 use App\Mail\RifaAprobadaMail;
 use App\Mail\RifaIntegridadAprobadaMail;
 use App\Mail\RifaRechazadaMail;
 use App\Mail\AnuncioSorteoMail;
-use App\Models\Donacion;
-use App\Models\Donativo;
 use App\Models\Rifa;
 use App\Services\GeneradorNumerosRifaService;
 use Illuminate\Http\RedirectResponse;
@@ -29,8 +24,6 @@ class AdminDashboardController extends Controller
     public function index(): View
     {
         $rifas = Rifa::query()->with('numeros')->latest()->paginate(20);
-        $donaciones = Donacion::query()->latest()->paginate(20, ['*'], 'donaciones_page');
-        $donativos = Donativo::query()->latest()->paginate(20, ['*'], 'donativos_page');
 
         $rifasIntegridad = collect();
         $rifasIntegridadCount = 0;
@@ -84,33 +77,58 @@ class AdminDashboardController extends Controller
                 ->sum('monto_total');
         }
 
+        $rifasHistorico19Dic = collect();
+        $rifasHistorico19DicCount = 0;
+        $numerosHistorico19DicCount = 0;
+        $montoHistorico19Dic = 0.0;
+        $montoHistorico19DicValidado = 0.0;
+
+        if (Schema::hasTable('rifas_hasta_19_dic_2026')
+            && Schema::hasTable('rifa_numeros_hasta_19_dic_2026')) {
+            $rifasHistorico19Dic = DB::table('rifas_hasta_19_dic_2026')
+                ->orderByDesc('created_at')
+                ->paginate(20, ['*'], 'historico_19_dic_page');
+
+            $numerosHistoricoPorRifa = DB::table('rifa_numeros_hasta_19_dic_2026')
+                ->whereIn('rifa_id', $rifasHistorico19Dic->getCollection()->pluck('id'))
+                ->orderByRaw('CAST(numero AS UNSIGNED)')
+                ->get()
+                ->groupBy('rifa_id');
+
+            $rifasHistorico19Dic->getCollection()->transform(function ($rifa) use ($numerosHistoricoPorRifa) {
+                $rifa->numeros = $numerosHistoricoPorRifa->get($rifa->id, collect());
+
+                return $rifa;
+            });
+
+            $rifasHistorico19DicCount = (int) DB::table('rifas_hasta_19_dic_2026')->sum('cantidad');
+            $numerosHistorico19DicCount = (int) DB::table('rifa_numeros_hasta_19_dic_2026')->count();
+            $montoHistorico19Dic = (float) DB::table('rifas_hasta_19_dic_2026')
+                ->where('estado', '!=', 'rechazada')
+                ->sum('monto_total');
+            $montoHistorico19DicValidado = (float) DB::table('rifas_hasta_19_dic_2026')
+                ->where('estado', 'validada')
+                ->sum('monto_total');
+        }
+
         return view('admin.dashboard', [
             'rifas' => $rifas,
-            'donaciones' => $donaciones,
             'rifasIntegridad' => $rifasIntegridad,
-            'donativos' => $donativos,
-            'donativosRegistrados' => (int) Donativo::query()->count(),
-            'donativosEnRevision' => (int) Donativo::query()->where('estado', Donativo::ESTADO_PENDIENTE)->count(),
-            'donativosValidados' => (int) Donativo::query()->where('estado', Donativo::ESTADO_APROBADA)->count(),
             'rifasIntegridadCount' => $rifasIntegridadCount,
             'numerosIntegridadCount' => $numerosIntegridadCount,
             'voluntariosIntegridadCount' => $voluntariosIntegridadCount,
             'montoIntegridad' => $montoIntegridad,
             'montoIntegridadValidado' => $montoIntegridadValidado,
+            'rifasHistorico19Dic' => $rifasHistorico19Dic,
+            'rifasHistorico19DicCount' => $rifasHistorico19DicCount,
+            'numerosHistorico19DicCount' => $numerosHistorico19DicCount,
+            'montoHistorico19Dic' => $montoHistorico19Dic,
+            'montoHistorico19DicValidado' => $montoHistorico19DicValidado,
             'compradas' => (int) Rifa::query()->sum('cantidad'),
             'enRevision' => (int) Rifa::query()->where('estado', Rifa::ESTADO_PENDIENTE)->sum('cantidad'),
             'validadas' => (int) Rifa::query()->where('estado', Rifa::ESTADO_APROBADA)->sum('cantidad'),
             'montoEstimado' => (float) Rifa::query()->where('estado', '!=', Rifa::ESTADO_RECHAZADA)->sum('monto_total'),
             'montoValidado' => (float) Rifa::query()->where('estado', Rifa::ESTADO_APROBADA)->sum('monto_total'),
-            'donacionesRegistradas' => (int) Donacion::query()->count(),
-            'donacionesEnRevision' => (int) Donacion::query()->where('estado', Donacion::ESTADO_PENDIENTE)->count(),
-            'donacionesValidadas' => (int) Donacion::query()->where('estado', Donacion::ESTADO_APROBADA)->count(),
-            'montoDonacionesEstimado' => (float) Donacion::query()
-                ->where('estado', '!=', Donacion::ESTADO_RECHAZADA)
-                ->sum('monto'),
-            'montoDonacionesValidado' => (float) Donacion::query()
-                ->where('estado', Donacion::ESTADO_APROBADA)
-                ->sum('monto'),
         ]);
     }
 
@@ -119,125 +137,6 @@ class AdminDashboardController extends Controller
         abort_unless(Storage::disk('public')->exists($rifa->comprobante_path), 404);
 
         return Storage::disk('public')->response($rifa->comprobante_path);
-    }
-
-    public function comprobanteDonacion(Donacion $donacion): StreamedResponse
-    {
-        abort_unless(Storage::disk('public')->exists($donacion->comprobante_path), 404);
-
-        return Storage::disk('public')->response($donacion->comprobante_path);
-    }
-
-    public function fotoDonativo(Donativo $donativo): StreamedResponse
-    {
-        abort_unless(Storage::disk('public')->exists($donativo->foto_path), 404);
-
-        return Storage::disk('public')->response($donativo->foto_path);
-    }
-
-    public function aprobarDonativo(Donativo $donativo): RedirectResponse
-    {
-        $aprobado = DB::transaction(function () use ($donativo): Donativo {
-            $donativo = Donativo::query()->lockForUpdate()->findOrFail($donativo->id);
-
-            if ($donativo->estado !== Donativo::ESTADO_PENDIENTE) {
-                throw ValidationException::withMessages([
-                    'estado' => 'Este donativo ya fue procesado.',
-                ]);
-            }
-
-            $donativo->update(['estado' => Donativo::ESTADO_APROBADA]);
-
-            return $donativo;
-        });
-
-        try {
-            Mail::mailer('donations')->to($aprobado->correo)->send(new DonativoAprobadoMail($aprobado));
-        } catch (TransportExceptionInterface $exception) {
-            report($exception);
-
-            return redirect()->route('admin.dashboard')
-                ->with('estado', 'Donativo validado.')
-                ->with('alerta', 'El correo de agradecimiento no se envió. Revisa la configuración SMTP; el cambio de estado ya quedó guardado.');
-        }
-
-        return redirect()->route('admin.dashboard')
-            ->with('estado', 'Donativo validado y correo de agradecimiento enviado.');
-    }
-
-    public function rechazarDonativo(Donativo $donativo): RedirectResponse
-    {
-        DB::transaction(function () use ($donativo): void {
-            $donativo = Donativo::query()->lockForUpdate()->findOrFail($donativo->id);
-
-            if ($donativo->estado !== Donativo::ESTADO_PENDIENTE) {
-                throw ValidationException::withMessages([
-                    'estado' => 'Este donativo ya fue procesado.',
-                ]);
-            }
-
-            $donativo->update(['estado' => Donativo::ESTADO_RECHAZADA]);
-        });
-
-        return redirect()->route('admin.dashboard')->with('estado', 'Donativo rechazado.');
-    }
-
-    public function aprobarDonacion(Donacion $donacion): RedirectResponse
-    {
-        $aprobada = DB::transaction(function () use ($donacion): Donacion {
-            $donacion = Donacion::query()->lockForUpdate()->findOrFail($donacion->id);
-
-            if ($donacion->estado !== Donacion::ESTADO_PENDIENTE) {
-                throw ValidationException::withMessages([
-                    'estado' => 'Esta donación ya fue procesada.',
-                ]);
-            }
-
-            $donacion->update(['estado' => Donacion::ESTADO_APROBADA]);
-
-            return $donacion;
-        });
-
-        try {
-            Mail::mailer('donations')->to($aprobada->correo)->send(new DonacionAprobadaMail($aprobada));
-        } catch (TransportExceptionInterface $exception) {
-            report($exception);
-
-            return redirect()->route('admin.dashboard')
-                ->with('estado', 'Donación validada.')
-                ->with('alerta', 'El correo de agradecimiento no se envió. Revisa la configuración SMTP; el cambio de estado ya quedó guardado.');
-        }
-
-        return redirect()->route('admin.dashboard')->with('estado', 'Donación validada y correo de agradecimiento enviado.');
-    }
-
-    public function rechazarDonacion(Donacion $donacion): RedirectResponse
-    {
-        $rechazada = DB::transaction(function () use ($donacion): Donacion {
-            $donacion = Donacion::query()->lockForUpdate()->findOrFail($donacion->id);
-
-            if ($donacion->estado !== Donacion::ESTADO_PENDIENTE) {
-                throw ValidationException::withMessages([
-                    'estado' => 'Esta donación ya fue procesada.',
-                ]);
-            }
-
-            $donacion->update(['estado' => Donacion::ESTADO_RECHAZADA]);
-
-            return $donacion;
-        });
-
-        try {
-            Mail::mailer('donations')->to($rechazada->correo)->send(new DonacionRechazadaMail($rechazada));
-        } catch (TransportExceptionInterface $exception) {
-            report($exception);
-
-            return redirect()->route('admin.dashboard')
-                ->with('estado', 'Donación rechazada.')
-                ->with('alerta', 'El correo de rechazo no se envió. Revisa la configuración SMTP; el cambio de estado ya quedó guardado.');
-        }
-
-        return redirect()->route('admin.dashboard')->with('estado', 'Donación rechazada y correo de notificación enviado.');
     }
 
     public function aprobar(Rifa $rifa, GeneradorNumerosRifaService $generador): RedirectResponse

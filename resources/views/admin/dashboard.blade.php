@@ -17,20 +17,14 @@
 @section('content')
     <section class="intro">
         <span class="eyebrow">Administración</span>
-        @if (config('app.rifas_activas'))
-            <h1>Validación de compras</h1>
-            <p class="muted">Revisa cada captura y aprueba o rechaza el pago.</p>
-        @else
-            <h1>Validación de donaciones directas</h1>
-            <p class="muted">Revisa cada comprobante y aprueba o rechaza la donación.</p>
-        @endif
+        <h1>Validación de compras</h1>
+        <p class="muted">Revisa cada captura y aprueba o rechaza el pago.</p>
     </section>
 
-    @if (config('app.rifas_activas'))
     <section class="card raffle-announcement-card">
         <span class="eyebrow">Anuncio del sorteo</span>
         <h2>Informar a los participantes de las rifas</h2>
-        <p class="muted">Este correo se enviará solo a las personas con compras validadas en las rifas y sorteos de Integridad Democrática. No incluye donaciones directas.</p>
+        <p class="muted">Este correo se enviará a las personas con compras validadas en las rifas y sorteos de Integridad Democrática.</p>
         <p class="muted"><strong>Para una prueba:</strong> escribe un correo en “Correo de prueba”. Así solo recibirá el anuncio esa dirección.</p>
         <form method="POST" action="{{ route('admin.rifas.anunciar-sorteo') }}" class="raffle-announcement-form">
             @csrf
@@ -66,10 +60,8 @@
             <button class="button-green" type="submit" onclick="return confirm(document.querySelector('#correo_prueba').value ? '¿Enviar el anuncio solo al correo de prueba indicado?' : '¿Enviar el anuncio del sorteo a todos los participantes de las rifas?');">Enviar anuncio por correo</button>
         </form>
     </section>
-    @endif
 
     <div class="admin-records-grid">
-        @if (config('app.rifas_activas'))
         <section class="card admin-record-card raffle-records">
             <span class="eyebrow">Participaciones</span>
             <h2>Compras de rifas</h2>
@@ -142,9 +134,7 @@
                 <div class="pagination">{{ $rifas->links() }}</div>
             </details>
         </section>
-        @endif
 
-        @if (config('app.rifas_activas'))
         <section class="card admin-record-card integridad-admin-section">
             <span class="eyebrow">Datos Integridad democrática</span>
             <h2>Rifas integridad democrática</h2>
@@ -206,130 +196,52 @@
                 @endif
             </details>
         </section>
-        @endif
 
-        <section class="card admin-record-card donations-admin-section">
-            <span class="eyebrow">Aportes solidarios</span>
-            <h2>Donaciones directas</h2>
-            <div class="admin-kpi-grid" aria-label="Estadísticas de donaciones">
-                <div class="kpi"><span>Donaciones registradas</span><strong>{{ $donacionesRegistradas }}</strong></div>
-                <div class="kpi"><span>En espera de validación</span><strong>{{ $donacionesEnRevision }}</strong></div>
-                <div class="kpi"><span>Donaciones validadas</span><strong>{{ $donacionesValidadas }}</strong></div>
-                <div class="kpi"><span>Monto estimado</span><strong>S/ {{ number_format($montoDonacionesEstimado, 2) }}</strong></div>
-                <div class="kpi"><span>Monto validado</span><strong>S/ {{ number_format($montoDonacionesValidado, 2) }}</strong></div>
+        <section class="card admin-record-card historico-19-dic-section">
+            <span class="eyebrow">Histórico</span>
+            <h2>Rifas hasta el 19-dic-2026</h2>
+            <div class="admin-kpi-grid" aria-label="Estadísticas de rifas hasta el 19-dic-2026">
+                <div class="kpi"><span>Rifas registradas</span><strong>{{ $rifasHistorico19DicCount }}</strong></div>
+                <div class="kpi"><span>Números asignados</span><strong>{{ $numerosHistorico19DicCount }}</strong></div>
+                <div class="kpi"><span>Monto estimado</span><strong>S/ {{ number_format($montoHistorico19Dic, 2) }}</strong></div>
+                <div class="kpi"><span>Monto validado</span><strong>S/ {{ number_format($montoHistorico19DicValidado, 2) }}</strong></div>
             </div>
             <details class="admin-record-details">
-                <summary>Ver donaciones, comprobantes y acciones <span>({{ $donaciones->total() }})</span></summary>
-                <p class="muted">Revisa cada captura y valida o rechaza el aporte.</p>
+                <summary>Ver rifas hasta el 19-dic-2026 <span>({{ $rifasHistorico19Dic instanceof \Illuminate\Contracts\Pagination\LengthAwarePaginator ? $rifasHistorico19Dic->total() : $rifasHistorico19Dic->count() }})</span></summary>
                 <div class="table-wrap admin-record-table-scroll">
                     <table>
                         <thead>
                         <tr>
-                            <th>Donante</th>
+                            <th>Comprador</th>
                             <th>Contacto</th>
                             <th>DNI</th>
-                            <th>Monto</th>
-                            <th>Comprobante</th>
-                            <th>Estado</th>
-                            <th>Acciones</th>
+                            <th>Rifas / monto</th>
+                            <th>Estado y números</th>
                         </tr>
                         </thead>
                         <tbody>
-                        @forelse ($donaciones as $donacion)
+                        @forelse ($rifasHistorico19Dic as $rifa)
                             <tr>
-                                <td>{{ $donacion->nombre }}<br><span class="muted">#{{ $donacion->id }}</span></td>
-                                <td>{{ $donacion->correo }}<br>{{ $donacion->telefono }}</td>
-                                <td>{{ $donacion->dni }}</td>
-                                <td>S/ {{ number_format((float) $donacion->monto, 2) }}</td>
+                                <td>{{ $rifa->nombre }}<br><span class="muted">#{{ $rifa->id }}</span></td>
+                                <td>{{ $rifa->correo }}<br>{{ $rifa->telefono }}</td>
+                                <td>{{ $rifa->dni }}</td>
+                                <td>{{ $rifa->cantidad }}<br>S/ {{ number_format((float) $rifa->monto_total, 2) }}</td>
                                 <td>
-                                    <a href="{{ \Illuminate\Support\Facades\URL::temporarySignedRoute('admin.donaciones.comprobante', now()->addMinutes(10), ['donacion' => $donacion]) }}" target="_blank" rel="noopener">Ver captura</a>
-                                </td>
-                                <td><span class="status status-{{ $donacion->estado }}">{{ ucfirst($donacion->estado) }}</span></td>
-                                <td>
-                                    @if ($donacion->estado === \App\Models\Donacion::ESTADO_PENDIENTE)
-                                        <div class="actions">
-                                            <form method="POST" action="{{ route('admin.donaciones.aprobar', $donacion) }}">
-                                                @csrf
-                                                <button class="button-green button-small" type="submit">Aceptar</button>
-                                            </form>
-                                            <form method="POST" action="{{ route('admin.donaciones.rechazar', $donacion) }}">
-                                                @csrf
-                                                <button class="button-red button-small" type="submit">Rechazar</button>
-                                            </form>
-                                        </div>
-                                    @else
-                                        <span class="muted">Procesada</span>
+                                    <span class="status status-{{ $rifa->estado }}">{{ ucfirst($rifa->estado) }}</span>
+                                    @if ($rifa->numeros->isNotEmpty())
+                                        <div class="number-list">{{ $rifa->numeros->pluck('numero')->join(', ') }}</div>
                                     @endif
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="7">Aún no hay donaciones registradas.</td></tr>
+                            <tr><td colspan="5">No hay rifas registradas en el histórico hasta el 19-dic-2026.</td></tr>
                         @endforelse
                         </tbody>
                     </table>
                 </div>
-                <div class="pagination">{{ $donaciones->links() }}</div>
-            </details>
-        </section>
-
-        <section class="card admin-record-card donativos-admin-section">
-            <span class="eyebrow">Productos físicos</span>
-            <h2>Donativos</h2>
-            <div class="admin-kpi-grid" aria-label="Estadísticas de donativos">
-                <div class="kpi"><span>Donativos registrados</span><strong>{{ $donativosRegistrados }}</strong></div>
-                <div class="kpi"><span>En espera de validación</span><strong>{{ $donativosEnRevision }}</strong></div>
-                <div class="kpi"><span>Donativos validados</span><strong>{{ $donativosValidados }}</strong></div>
-            </div>
-            <details class="admin-record-details">
-                <summary>Ver donativos y fotografías <span>({{ $donativos->total() }})</span></summary>
-                <p class="muted">Revisa cada foto y valida o rechaza el donativo.</p>
-                <div class="table-wrap admin-record-table-scroll">
-                    <table>
-                        <thead>
-                        <tr>
-                            <th>Donante</th>
-                            <th>Contacto</th>
-                            <th>DNI</th>
-                            <th>Producto</th>
-                            <th>Descripción</th>
-                            <th>Fotografía</th>
-                            <th>Estado y acciones</th>
-                        </tr>
-                        </thead>
-                        <tbody>
-                        @forelse ($donativos as $donativo)
-                            <tr>
-                                <td>{{ $donativo->nombre }}<br><span class="muted">#{{ $donativo->id }}</span></td>
-                                <td>{{ $donativo->correo }}<br>{{ $donativo->telefono }}</td>
-                                <td>{{ $donativo->dni }}</td>
-                                <td>{{ $donativo->tipo_producto }}<br><strong>{{ $donativo->cantidad }}</strong></td>
-                                <td>{{ $donativo->descripcion ?: 'Sin descripción' }}</td>
-                                <td>
-                                    <a href="{{ \Illuminate\Support\Facades\URL::temporarySignedRoute('admin.donativos.foto', now()->addMinutes(10), ['donativo' => $donativo]) }}" target="_blank" rel="noopener">Ver fotografía</a>
-                                </td>
-                                <td>
-                                    <span class="status status-{{ $donativo->estado }}">{{ ucfirst($donativo->estado) }}</span>
-                                    @if ($donativo->estado === \App\Models\Donativo::ESTADO_PENDIENTE)
-                                        <div class="actions">
-                                            <form method="POST" action="{{ route('admin.donativos.aprobar', $donativo) }}">
-                                                @csrf
-                                                <button class="button-green button-small" type="submit">Aceptar</button>
-                                            </form>
-                                            <form method="POST" action="{{ route('admin.donativos.rechazar', $donativo) }}">
-                                                @csrf
-                                                <button class="button-red button-small" type="submit">Rechazar</button>
-                                            </form>
-                                        </div>
-                                    @endif
-                                </td>
-                            </tr>
-                        @empty
-                            <tr><td colspan="7">Aún no hay donativos registrados.</td></tr>
-                        @endforelse
-                        </tbody>
-                    </table>
-                </div>
-                <div class="pagination">{{ $donativos->links() }}</div>
+                @if ($rifasHistorico19Dic instanceof \Illuminate\Contracts\Pagination\Paginator)
+                    <div class="pagination">{{ $rifasHistorico19Dic->links() }}</div>
+                @endif
             </details>
         </section>
     </div>
@@ -351,9 +263,7 @@
                 ? '.raffle-records'
                 : card.classList.contains('integridad-admin-section')
                     ? '.integridad-admin-section'
-                    : card.classList.contains('donativos-admin-section')
-                        ? '.donativos-admin-section'
-                        : '.donations-admin-section';
+                    : '.historico-19-dic-section';
 
             card.setAttribute('aria-busy', 'true');
             link.setAttribute('aria-disabled', 'true');

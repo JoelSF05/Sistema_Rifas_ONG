@@ -25,17 +25,6 @@ return [
             'timeout' => null,
             'local_domain' => env('MAIL_EHLO_DOMAIN', parse_url((string) env('APP_URL', 'http://localhost'), PHP_URL_HOST)),
         ],
-        'donations' => [
-            'transport' => 'smtp',
-            'scheme' => env('DONATION_MAIL_SCHEME', env('MAIL_SCHEME')),
-            'url' => env('DONATION_MAIL_URL'),
-            'host' => env('DONATION_MAIL_HOST', env('MAIL_HOST', '127.0.0.1')),
-            'port' => env('DONATION_MAIL_PORT', env('MAIL_PORT', 2525)),
-            'username' => env('DONATION_MAIL_USERNAME') ?: env('MAIL_USERNAME'),
-            'password' => env('DONATION_MAIL_PASSWORD') ?: env('MAIL_PASSWORD'),
-            'timeout' => null,
-            'local_domain' => env('MAIL_EHLO_DOMAIN', parse_url((string) env('APP_URL', 'http://localhost'), PHP_URL_HOST)),
-        ],
         'log' => [
             'transport' => 'log',
             'channel' => env('MAIL_LOG_CHANNEL'),
@@ -56,9 +45,5 @@ return [
     'raffle_announcement_from' => [
         'address' => env('RAFFLE_MAIL_FROM_ADDRESS', env('MAIL_FROM_ADDRESS', 'hello@example.com')),
         'name' => env('RAFFLE_MAIL_FROM_NAME', env('MAIL_FROM_NAME', env('APP_NAME', 'Laravel'))),
-    ],
-    'donation_from' => [
-        'address' => env('DONATION_MAIL_FROM_ADDRESS') ?: env('MAIL_FROM_ADDRESS', 'hello@example.com'),
-        'name' => env('DONATION_MAIL_FROM_NAME') ?: env('MAIL_FROM_NAME', env('APP_NAME', 'Laravel')),
     ],
 ];
