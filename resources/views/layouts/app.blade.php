@@ -23,8 +23,8 @@
                         @endif
                     </div>
                     <div class="identity-copy ujmaya-copy">
-                        <strong>Uj Maya</strong>
                         <span>ONGD</span>
+                        <strong>UJ MAYA</strong>
                     </div>
                 </div>
             </div>

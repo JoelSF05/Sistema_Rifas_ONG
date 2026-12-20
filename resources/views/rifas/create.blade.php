@@ -74,6 +74,7 @@
                     <span>Espacio reservado para el QR de pago</span>
                 @endif
             </div>
+            <p style="margin: 10px 0 0; text-align: center; font-weight: 600;">A nombre de <strong>Alexandra Ovalle</strong></p>
             <p class="help">Realiza el pago antes de enviar el formulario. La compra se confirma después de revisar tu captura.</p>
             <div class="amount-box">
                 <span>Total a pagar</span>
@@ -85,9 +86,10 @@
 
     @php
         $premios = [
-            ['imagen' => 'images/premios/parlante-xiaomi.jpg', 'categoria' => 'Premio 1', 'nombre' => 'Parlante Bluetooth Xiaomi Speaker Essential 5W'],
-            ['imagen' => 'images/premios/libro-juegos-de-los-dioses.jpg', 'categoria' => 'Premio 2', 'nombre' => 'Libro Los juegos de los dioses, de Abigail Owen'],
-            ['imagen' => 'images/premios/espejo-maquillaje-led.jpg', 'categoria' => 'Premio 3', 'nombre' => 'Espejo de maquillaje con luz LED'],
+            ['imagen' => 'images/premios/canasta-1.jpg', 'categoria' => 'Premio 1', 'nombre' => 'Canasta navideña'],
+            ['imagen' => 'images/premios/canasta-2.jpg', 'categoria' => 'Premio 2', 'nombre' => 'Canasta navideña'],
+            ['imagen' => 'images/premios/vino-1.jpg', 'categoria' => 'Premio 3', 'nombre' => 'Vino'],
+            ['imagen' => 'images/premios/vino-2.jpg', 'categoria' => 'Premio 4', 'nombre' => 'Vino'],
         ];
     @endphp
 
@@ -119,6 +121,7 @@
         </div>
 
         <p class="more-prizes">Y muchos premios más <span aria-hidden="true">✦</span></p>
+        <p class="muted" style="margin: 6px 0 0; text-align: center; font-size: .82rem;">* Imágenes referenciales.</p>
     </section>
 
     <script>
